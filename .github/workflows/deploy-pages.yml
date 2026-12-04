@@ -31,6 +31,9 @@ jobs:
           cache: npm
 
       - name: Install dependencies
+        env:
+          # Pages builds use the CPU/browser runtime, not the CUDA provider.
+          ONNXRUNTIME_NODE_INSTALL_CUDA: skip
         run: npm ci
 
       - name: Run tests
