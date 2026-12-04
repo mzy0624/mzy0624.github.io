@@ -1,7 +1,7 @@
 import { assertIntentModel } from '../models/intent-model.js';
 import { getImageProcessDelays } from './image-process-timing.js';
-import { sampleResponseProcess } from './response-process.js';
-import { getTypingDelay } from './typing-speed.js';
+import { fastResponseTiming, sampleResponseProcess } from './response-process.js';
+import { createTokenPacer, getTypingDelay } from './typing-speed.js';
 
 const defaultCommonRepeatAnswers = Object.freeze([
   {
@@ -34,13 +34,14 @@ function shuffle(items, random) {
 
 const wait = (duration) => new Promise((resolve) => globalThis.setTimeout(resolve, duration));
 
-async function* streamAnswerTokens(response, maximumDelay) {
+async function* streamAnswerTokens(response, maximumDelay, tokenBatchSize = 1) {
   const content = response.content || [{ text: response.text }];
   const characterCount = content.reduce(
     (total, item) => total + [...item.text].length,
     0,
   );
   const delay = getTypingDelay(characterCount, maximumDelay);
+  const shouldPause = createTokenPacer(tokenBatchSize);
   for (const item of content) {
     for (const character of item.text) {
       yield {
@@ -49,15 +50,15 @@ async function* streamAnswerTokens(response, maximumDelay) {
         link: item.href ? { href: item.href } : null,
         strong: Boolean(item.strong),
       };
-      if (delay > 0) await wait(delay);
+      if (delay > 0 && shouldPause()) await wait(delay);
     }
   }
 }
 
-async function* streamAnswerBlocks(blocks, maximumDelay) {
+async function* streamAnswerBlocks(blocks, maximumDelay, tokenBatchSize = 1) {
   for (const block of blocks) {
     if (block.type !== 'emphasisList') {
-      yield { type: 'blocks', value: [block], tokenDelay: maximumDelay };
+      yield { type: 'blocks', value: [block], tokenDelay: maximumDelay, tokenBatchSize };
       continue;
     }
 
@@ -66,12 +67,13 @@ async function* streamAnswerBlocks(blocks, maximumDelay) {
       0,
     );
     const delay = getTypingDelay(characterCount, maximumDelay);
+    const shouldPause = createTokenPacer(tokenBatchSize);
     yield { type: 'emphasis-list-start' };
     for (const item of block.items) {
       yield { type: 'emphasis-list-item-start' };
       for (const character of item) {
         yield { type: 'emphasis-list-token', value: character };
-        if (delay > 0) await wait(delay);
+        if (delay > 0 && shouldPause()) await wait(delay);
       }
       yield { type: 'emphasis-list-item-end' };
     }
@@ -344,7 +346,15 @@ export class AcademicAgent {
     });
   }
 
-  async *ask(prompt, requestedIntentId = null) {
+  async *ask(prompt, requestedIntentId = null, { thinkingEnabled = true, fastResponse = false } = {}) {
+    if (typeof thinkingEnabled !== 'boolean') {
+      throw new TypeError('AcademicAgent thinkingEnabled must be a boolean.');
+    }
+    if (typeof fastResponse !== 'boolean') {
+      throw new TypeError('AcademicAgent fastResponse must be a boolean.');
+    }
+    const timeScale = fastResponse ? fastResponseTiming.timeScale : 1;
+    const tokenBatchSize = fastResponse ? fastResponseTiming.tokenBatchSize : 1;
     let routed = requestedIntentId ? this.directPrediction(requestedIntentId) : null;
     let loaderVisible = false;
 
@@ -361,7 +371,7 @@ export class AcademicAgent {
 
     const { response, isRepeatResponse } = this.selectAnswer(routed.answerId);
     const answer = this.answersById.get(routed.answerId);
-    const allowThinking = answer.repeatMode !== 'stateless' && !isRepeatResponse;
+    const allowThinking = thinkingEnabled && answer.repeatMode !== 'stateless' && !isRepeatResponse;
     const process = sampleResponseProcess(this.processRandom, {
       allowThinking,
       allowLongThinking: allowThinking,
@@ -370,7 +380,7 @@ export class AcademicAgent {
       if (loaderVisible) yield { type: 'loading-end' };
     } else if (process.mode === 'loading') {
       if (!loaderVisible) yield { type: 'loading-start' };
-      const duration = process.durationMs * this.responseProcessTimeScale;
+      const duration = process.durationMs * this.responseProcessTimeScale * timeScale;
       if (duration > 0) await wait(duration);
       yield { type: 'loading-end' };
     } else {
@@ -378,6 +388,7 @@ export class AcademicAgent {
       const stageDuration = (
         process.durationMs
         * this.responseProcessTimeScale
+        * timeScale
         / process.stageMessages.length
       );
       yield { type: 'thinking-start', message: process.stageMessages[0] };
@@ -389,18 +400,18 @@ export class AcademicAgent {
       }
       yield {
         type: 'thinking-end',
-        durationSeconds: process.durationSeconds,
+        durationSeconds: Number((process.durationSeconds * timeScale).toFixed(3)),
         detail: process.detail,
       };
     }
 
     if (response.image) {
       const [preparingDelay, finishingDelay] = getImageProcessDelays(this.random);
-      yield* streamAnswerTokens(response, this.typingDelay);
+      yield* streamAnswerTokens(response, this.typingDelay, tokenBatchSize);
       yield { type: 'image-start', message: 'Preparing image', value: response.image };
-      await wait(preparingDelay);
+      await wait(preparingDelay * timeScale);
       yield { type: 'image-progress', message: 'Almost ready' };
-      await wait(finishingDelay);
+      await wait(finishingDelay * timeScale);
       yield { type: 'image', value: response.image };
       yield {
         type: 'done',
@@ -420,11 +431,13 @@ export class AcademicAgent {
     yield* streamAnswerBlocks(
       responseBlocks.filter(({ position }) => position === 'before'),
       delay,
+      tokenBatchSize,
     );
-    yield* streamAnswerTokens(response, delay);
+    yield* streamAnswerTokens(response, delay, tokenBatchSize);
     yield* streamAnswerBlocks(
       responseBlocks.filter(({ position }) => position !== 'before'),
       delay,
+      tokenBatchSize,
     );
     yield {
       type: 'done',

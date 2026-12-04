@@ -10,17 +10,13 @@ export function createRoutingExplanationTrigger() {
     'button',
     {
       className: 'unknown-explanation-trigger',
+      text: '?',
       attributes: {
         type: 'button',
+        'aria-label': 'Why this answer?',
         'aria-describedby': tooltipId,
       },
     },
-    element('span', {
-      className: 'unknown-explanation-mark',
-      text: '?',
-      attributes: { 'aria-hidden': 'true' },
-    }),
-    element('span', { text: 'Why this answer?' }),
   );
   const tooltip = element('span', {
     className: 'unknown-explanation-tooltip',

@@ -49,7 +49,7 @@ async function askText(agent, prompt, requestedIntentId = null) {
   };
 }
 
-test('directly selected suggestions output immediately in the 40 percent branch', async () => {
+test('directly selected suggestions output immediately in the 30 percent branch', async () => {
   let predictionCalls = 0;
   const directModel = new DeterministicIntentModel({
     intents,
@@ -106,7 +106,7 @@ test('manual questions show the loader for their actual routing time', async () 
 });
 
 test('direct questions can take the one-second loading branch', async () => {
-  const agent = createAgent({ processRandom: () => 0.6 });
+  const agent = createAgent({ processRandom: () => 0.45 });
   const events = [];
   for await (const event of agent.ask('How about your publications?', 'papers')) events.push(event);
   const startIndex = events.findIndex(({ type }) => type === 'loading-start');
@@ -116,6 +116,70 @@ test('direct questions can take the one-second loading branch', async () => {
   assert.equal(startIndex, 0);
   assert.ok(endIndex > startIndex);
   assert.ok(answerIndex > endIndex);
+});
+
+test('plain thinking emits a single stage without whimsical details before the answer', async () => {
+  for (const direct of [true, false]) {
+    const samples = [0.65, 0.5];
+    const agent = createAgent({ typingDelay: 0, processRandom: () => samples.shift() });
+    const events = [];
+    for await (const event of agent.ask('Who are you?', direct ? 'identity_general' : null)) events.push(event);
+
+    assert.deepEqual(events.filter(({ type }) => type.startsWith('thinking-')), [
+      { type: 'thinking-start', message: 'Thinking' },
+      { type: 'thinking-end', durationSeconds: 3.5, detail: null },
+    ]);
+    const endIndex = events.findIndex(({ type }) => type === 'thinking-end');
+    const answerIndex = events.findIndex(({ type }) => type === 'token' || type === 'blocks');
+    assert.ok(answerIndex > endIndex);
+    assert.equal(samples.length, 0);
+    if (!direct) {
+      assert.equal(events[0].type, 'loading-start');
+      assert.ok(events.findIndex(({ type }) => type === 'loading-end') < events.findIndex(({ type }) => type === 'thinking-start'));
+    }
+  }
+});
+
+test('disabling thinking suppresses every thinking mode for typed and direct questions', async () => {
+  for (const direct of [true, false]) {
+    for (const modeSample of [0.65, 0.8, 0.95]) {
+      const samples = [modeSample];
+      const agent = createAgent({ typingDelay: 0, processRandom: () => samples.shift() });
+      const events = [];
+      for await (const event of agent.ask('Who are you?', direct ? 'identity_general' : null, { thinkingEnabled: false })) {
+        events.push(event);
+      }
+      assert.equal(events.some(({ type }) => type.startsWith('thinking-')), false);
+      assert.ok(events.some(({ type }) => type === 'token'));
+      assert.equal(samples.length, 0);
+      assert.equal(events[0].type, direct ? 'token' : 'loading-start');
+    }
+  }
+});
+
+test('thinking can be switched off and back on without leaking request state', async () => {
+  const samples = [0.65, 0.65, 0.5];
+  const agent = createAgent({ typingDelay: 0, random: () => 0.9, processRandom: () => samples.shift() });
+  const first = [];
+  for await (const event of agent.ask('Who are you?', 'identity_general', { thinkingEnabled: false })) first.push(event);
+  const second = [];
+  for await (const event of agent.ask('Who are you?', 'identity_general', { thinkingEnabled: true })) second.push(event);
+  assert.equal(first.some(({ type }) => type === 'thinking-start'), false);
+  assert.ok(second.some(({ type }) => type === 'thinking-start'));
+});
+
+test('disabling thinking preserves the one-second loader and validates the option', async () => {
+  const agent = createAgent({ typingDelay: 0, processRandom: () => 0.45 });
+  const events = [];
+  for await (const event of agent.ask('Who are you?', 'identity_general', { thinkingEnabled: false })) events.push(event);
+  assert.equal(events[0].type, 'loading-start');
+  assert.ok(events.some(({ type }) => type === 'loading-end'));
+  assert.equal(events.some(({ type }) => type.startsWith('thinking-')), false);
+  await assert.rejects(async () => {
+    for await (const _event of agent.ask('Who are you?', 'identity_general', { thinkingEnabled: 'yes' })) {
+      assert.fail('invalid options should not emit events');
+    }
+  }, /thinkingEnabled must be a boolean/);
 });
 
 test('ordinary thinking emits two stages and its detail before the answer', async () => {
@@ -664,7 +728,9 @@ test('internship loads its structured timeline entry from profile content', () =
       hrefKey: 'sinapisAI',
       period: 'August 2026 – Present',
       icon: 'assets/icons/sinapisai.svg',
-      details: [['Algorithm Intern']],
+      details: [
+        ['I work as an Algorithm Intern on Efficient Model Evaluation, developing methods to quickly and efficiently assess the capabilities of new models.'],
+      ],
     },
   ]);
 });

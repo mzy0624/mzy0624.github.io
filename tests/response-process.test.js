@@ -10,16 +10,25 @@ import {
 } from '../src/api/response-process.js';
 import { thinkingDetails, thinkingMoments } from '../src/data/thinking-details.js';
 
-test('selects immediate, loading, ordinary thinking, and long thinking at the configured boundaries', () => {
+test('selects all five response processes at the configured boundaries', () => {
   assert.equal(sampleResponseProcess(() => 0).mode, 'immediate');
-  assert.equal(sampleResponseProcess(() => 0.399999).mode, 'immediate');
-  assert.deepEqual(sampleResponseProcess(() => 0.4), {
+  assert.equal(sampleResponseProcess(() => 0.299999).mode, 'immediate');
+  assert.deepEqual(sampleResponseProcess(() => 0.3), {
     mode: 'loading',
     durationMs: responseLoadingDurationMs,
   });
-  assert.equal(sampleResponseProcess(() => 0.699999).mode, 'loading');
+  assert.equal(sampleResponseProcess(() => 0.599999).mode, 'loading');
 
-  const ordinaryMinimum = [0.7, 0, 0];
+  const plainMinimum = [0.6, 0];
+  const plainMaximum = [0.749999, 0.999999];
+  const minimum = sampleResponseProcess(() => plainMinimum.shift());
+  const maximum = sampleResponseProcess(() => plainMaximum.shift());
+  assert.equal(minimum.mode, 'plain-thinking');
+  assert.equal(minimum.durationSeconds, 2);
+  assert.equal(maximum.mode, 'plain-thinking');
+  assert.equal(maximum.durationSeconds, 5);
+
+  const ordinaryMinimum = [0.75, 0, 0];
   const ordinaryMaximum = [0.899999, 0.999999, 0.999999];
   assert.equal(sampleResponseProcess(() => ordinaryMinimum.shift()).durationSeconds, 2);
   assert.equal(sampleResponseProcess(() => ordinaryMaximum.shift()).durationSeconds, 5);
@@ -31,6 +40,19 @@ test('selects immediate, loading, ordinary thinking, and long thinking at the co
 
   assert.deepEqual(thinkingDurationSeconds, [2, 5]);
   assert.deepEqual(longThinkingDurationSeconds, [5, 10]);
+});
+
+test('plain thinking has only one stage and does not sample whimsical details', () => {
+  const samples = [0.65, 0.5];
+  assert.deepEqual(sampleResponseProcess(() => samples.shift()), {
+    mode: 'plain-thinking',
+    durationMs: 3500,
+    durationSeconds: 3.5,
+    detail: null,
+    status: 'Thinking',
+    stageMessages: ['Thinking'],
+  });
+  assert.equal(samples.length, 0);
 });
 
 test('ordinary thinking has two equal-time status stages', () => {
@@ -67,8 +89,8 @@ test('disallowed long thinking falls back to an immediate answer', () => {
   assert.deepEqual(process, { mode: 'immediate', durationMs: 0 });
 });
 
-test('disallowed thinking skips both ordinary and long-thinking branches', () => {
-  for (const modeSample of [0.8, 0.95]) {
+test('disallowed thinking skips plain, ordinary, and long-thinking branches', () => {
+  for (const modeSample of [0.65, 0.8, 0.95]) {
     const samples = [modeSample];
     const process = sampleResponseProcess(
       () => samples.shift(),
@@ -104,6 +126,31 @@ test('response-process probabilities total one', () => {
   const total = Object.values(responseProcessProbabilities)
     .reduce((sum, value) => sum + value, 0);
   assert.ok(Math.abs(total - 1) < Number.EPSILON);
+});
+
+test('five response branches follow the 30/30/15/15/10 allocation', () => {
+  const counts = {};
+  for (let index = 0; index < 1000; index += 1) {
+    const samples = [index / 1000, 0.5, 0];
+    const { mode } = sampleResponseProcess(() => samples.shift());
+    counts[mode] = (counts[mode] || 0) + 1;
+  }
+  assert.deepEqual(counts, {
+    immediate: 300,
+    loading: 300,
+    'plain-thinking': 150,
+    thinking: 150,
+    'long-thinking': 100,
+  });
+});
+
+test('disabling thinking preserves the 70/30 immediate/loading allocation', () => {
+  const counts = {};
+  for (let index = 0; index < 1000; index += 1) {
+    const { mode } = sampleResponseProcess(() => index / 1000, { allowThinking: false });
+    counts[mode] = (counts[mode] || 0) + 1;
+  }
+  assert.deepEqual(counts, { immediate: 700, loading: 300 });
 });
 
 test('rejects invalid response-process inputs', () => {

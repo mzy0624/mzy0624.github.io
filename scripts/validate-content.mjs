@@ -121,6 +121,16 @@ if (!profile.links || typeof profile.links !== 'object' || Array.isArray(profile
   fail('profile.links must be an object.');
 }
 requireArray(profile.socialProfiles, 'profile.socialProfiles');
+if (profile.publicationIcons !== undefined) {
+  if (!profile.publicationIcons || typeof profile.publicationIcons !== 'object' || Array.isArray(profile.publicationIcons)) {
+    fail('profile.publicationIcons must be an object mapping venue names to icons.');
+  } else {
+    for (const [venue, icon] of Object.entries(profile.publicationIcons)) {
+      requireText(venue, 'profile.publicationIcons venue name');
+      addAsset(icon, `profile.publicationIcons.${venue}`);
+    }
+  }
+}
 profile.socialProfiles?.forEach((social, index) => {
   if (!isText(links[social.hrefKey])) {
     fail(`profile.socialProfiles[${index}].hrefKey references missing link "${social.hrefKey}".`);

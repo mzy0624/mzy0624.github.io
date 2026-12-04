@@ -1,9 +1,10 @@
 import { thinkingMoments } from '../data/thinking-details.js';
 
 export const responseProcessProbabilities = Object.freeze({
-  immediate: 0.4,
+  immediate: 0.3,
   loading: 0.3,
-  thinking: 0.2,
+  plainThinking: 0.15,
+  thinking: 0.15,
   longThinking: 0.1,
 });
 
@@ -11,6 +12,12 @@ export const responseLoadingDurationMs = 1000;
 export const thinkingDurationSeconds = Object.freeze([2, 5]);
 export const longThinkingDurationSeconds = Object.freeze([5, 10]);
 export const organizingAnswerStatus = 'Organizing the answer';
+const fastResponseSpeed = 1.5;
+export const fastResponseTiming = Object.freeze({
+  speed: fastResponseSpeed,
+  timeScale: 1 / fastResponseSpeed,
+  tokenBatchSize: fastResponseSpeed,
+});
 
 function sampleUnitInterval(random) {
   const sample = Number(random());
@@ -18,13 +25,25 @@ function sampleUnitInterval(random) {
   return Math.min(Math.max(sample, 0), 1 - Number.EPSILON);
 }
 
-function sampleThinkingProcess(random, longThinking) {
+function sampleThinkingProcess(random, mode) {
+  const longThinking = mode === 'long-thinking';
   const [minimum, maximum] = longThinking
     ? longThinkingDurationSeconds
     : thinkingDurationSeconds;
   const durationSeconds = Number(
     (minimum + sampleUnitInterval(random) * (maximum - minimum)).toFixed(1),
   );
+  if (mode === 'plain-thinking') {
+    return Object.freeze({
+      mode,
+      durationMs: durationSeconds * 1000,
+      durationSeconds,
+      detail: null,
+      status: 'Thinking',
+      stageMessages: Object.freeze(['Thinking']),
+    });
+  }
+
   const momentIndex = Math.floor(sampleUnitInterval(random) * thinkingMoments.length);
   const moment = thinkingMoments[momentIndex];
   const stageMessages = longThinking
@@ -32,7 +51,7 @@ function sampleThinkingProcess(random, longThinking) {
     : ['Thinking', moment.status];
 
   return Object.freeze({
-    mode: longThinking ? 'long-thinking' : 'thinking',
+    mode,
     durationMs: durationSeconds * 1000,
     durationSeconds,
     detail: moment.detail,
@@ -54,23 +73,18 @@ export function sampleResponseProcess(
   }
 
   const modeSample = sampleUnitInterval(random);
+  const loadingBoundary = responseProcessProbabilities.immediate + responseProcessProbabilities.loading;
+  const plainThinkingBoundary = loadingBoundary + responseProcessProbabilities.plainThinking;
+  const thinkingBoundary = plainThinkingBoundary + responseProcessProbabilities.thinking;
   if (modeSample < responseProcessProbabilities.immediate) {
     return Object.freeze({ mode: 'immediate', durationMs: 0 });
   }
-  if (modeSample < responseProcessProbabilities.immediate + responseProcessProbabilities.loading) {
+  if (modeSample < loadingBoundary) {
     return Object.freeze({ mode: 'loading', durationMs: responseLoadingDurationMs });
   }
-  if (
-    modeSample
-    < responseProcessProbabilities.immediate
-      + responseProcessProbabilities.loading
-      + responseProcessProbabilities.thinking
-  ) {
-    if (!allowThinking) return Object.freeze({ mode: 'immediate', durationMs: 0 });
-    return sampleThinkingProcess(random, false);
-  }
-
   if (!allowThinking) return Object.freeze({ mode: 'immediate', durationMs: 0 });
+  if (modeSample < plainThinkingBoundary) return sampleThinkingProcess(random, 'plain-thinking');
+  if (modeSample < thinkingBoundary) return sampleThinkingProcess(random, 'thinking');
   if (!allowLongThinking) return Object.freeze({ mode: 'immediate', durationMs: 0 });
-  return sampleThinkingProcess(random, true);
+  return sampleThinkingProcess(random, 'long-thinking');
 }

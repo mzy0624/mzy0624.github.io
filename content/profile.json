@@ -64,6 +64,11 @@
     "csDepartment": "https://cs.nju.edu.cn",
     "sinapisAI": "https://sinapisai.com/"
   },
+  "publicationIcons": {
+    "ICML": "assets/icons/icml.svg",
+    "ICLR": "assets/icons/iclr.svg",
+    "arXiv": "assets/icons/arxiv.svg"
+  },
   "socialProfiles": [
     {
       "label": "GitHub",
@@ -136,7 +141,7 @@
       "icon": "assets/icons/sinapisai.svg",
       "details": [
         [
-          "Algorithm Intern"
+          "I work as an Algorithm Intern on Efficient Model Evaluation, developing methods to quickly and efficiently assess the capabilities of new models."
         ]
       ]
     }

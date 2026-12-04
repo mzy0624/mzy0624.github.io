@@ -143,6 +143,10 @@ for await (const event of agent.ask('Tell me about your research.')) {
 agent.ask('How about your publications?', 'papers');
 ```
 
+输入框中的 Thinking 开关默认开启，同时控制手动输入和推荐问题。API 调用时，可通过第三个参数 `{ thinkingEnabled: false }` 禁用本次回答的三种 Thinking 流程；这些分支会回退为直接回答，路由与一秒加载流程不受影响。
+
+闪电开关默认开启，以 1.5 倍速度加快模拟等待和文字流式输出，悬停时显示速度。它与 Thinking 独立，不改变路由、回答或流程概率；API 调用时可通过第三个参数 `{ fastResponse: true }` 开启。
+
 ## 增加或修改 label
 
 1. 在 `content/answers.json` 定义固定回答。

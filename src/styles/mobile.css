@@ -18,6 +18,16 @@
     padding: 9px 11px 9px 18px;
   }
 
+  .composer-toggle {
+    height: 24px;
+    font-size: 11px;
+  }
+
+  .send-button svg {
+    width: 16px;
+    height: 16px;
+  }
+
   .service-teaching-meta {
     grid-template-columns: 140px minmax(0, 1fr);
   }
@@ -172,7 +182,6 @@
   .send-button {
     width: 28px;
     height: 28px;
-    font-size: 17px;
   }
 
   .suggestion-question {
@@ -245,6 +254,7 @@
     .education-icon,
   .hobby-icon,
   .service-item-icon,
+  .publication-icon,
   .contact-email-icon,
   .correspondence-icon {
     width: 22px;
@@ -287,7 +297,7 @@
 
   .publication-tldr-tooltip {
     left: -34px;
-    width: min(320px, calc(100vw - 70px));
+    max-width: min(320px, calc(100vw - 70px));
     font-size: 11px;
   }
 
@@ -295,14 +305,13 @@
     gap: 12px;
   }
 
+  .publication-header.has-icon {
+    column-gap: 12px;
+  }
+
   .service-teaching-meta {
     grid-template-columns: 1fr;
     row-gap: 2px;
-  }
-
-  .unknown-explanation-trigger {
-    min-height: 32px;
-    font-size: 11px;
   }
 
   .unknown-explanation-tooltip {

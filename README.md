@@ -149,6 +149,10 @@ A known label can be passed as the second argument to bypass semantic routing:
 agent.ask('How about your publications?', 'papers');
 ```
 
+The composer's Thinking toggle is on by default and applies to typed and suggested questions. To disable all three thinking flows for one API request, pass `{ thinkingEnabled: false }` as the third argument. Disabled thinking branches fall back to an immediate answer; routing and the one-second loader still work normally.
+
+The lightning toggle is on by default and enables 1.5× responses independently of Thinking. It accelerates simulated waits and streamed text without changing routing, answers, or process probabilities. Hover over it to see the speed; API callers can enable it with `{ fastResponse: true }` in the third argument.
+
 ## Project Structure
 
 ```text

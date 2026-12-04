@@ -57,6 +57,8 @@ export function createAcademicAgentApp({ agent, profile }) {
 
   async function ask(prompt, requestedIntentId = null) {
     if (busy) return;
+    const thinkingEnabled = composer.thinkingEnabled;
+    const fastResponse = composer.fastResponse;
     busy = true;
     if (!activeSession.hasMessages) {
       activeSession.hasMessages = true;
@@ -73,7 +75,7 @@ export function createAcademicAgentApp({ agent, profile }) {
     scrollToLatest();
 
     try {
-      for await (const event of agent.ask(prompt, requestedIntentId)) {
+      for await (const event of agent.ask(prompt, requestedIntentId, { thinkingEnabled, fastResponse })) {
         if (event.type === 'loading-start') response.showLoader();
         if (event.type === 'loading-end') response.hideLoader();
         if (event.type === 'thinking-start') response.showThinking(event.message);
@@ -83,7 +85,7 @@ export function createAcademicAgentApp({ agent, profile }) {
         }
         if (event.type === 'token') response.appendToken(event.value, event.link, event.strong);
         if (event.type === 'blocks') {
-          await response.appendBlocks(event.value, event.tokenDelay);
+          await response.appendBlocks(event.value, event.tokenDelay, event.tokenBatchSize);
         }
         if (event.type === 'emphasis-list-start') response.startEmphasisList();
         if (event.type === 'emphasis-list-item-start') response.startEmphasisListItem();

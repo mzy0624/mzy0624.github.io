@@ -1,6 +1,6 @@
 import { asset, element } from '../api/dom.js';
 import { preloadImage } from '../api/image-preloader.js';
-import { getTypingDelay } from '../api/typing-speed.js';
+import { createTokenPacer, getTypingDelay } from '../api/typing-speed.js';
 import { renderAnswerBlocks } from './answers.js';
 import { createFollowUpSuggestions } from './follow-up-suggestions.js';
 import { createImageLightbox } from './image-lightbox.js';
@@ -39,7 +39,7 @@ function prepareBlockStream(root) {
   return operations;
 }
 
-async function appendStreamedBlock(content, block, tokenDelay) {
+async function appendStreamedBlock(content, block, tokenDelay, tokenBatchSize) {
   const operations = prepareBlockStream(block);
   const characterCount = operations.filter(({ type }) => type === 'token').length;
   const delay = getTypingDelay(characterCount, tokenDelay);
@@ -48,13 +48,14 @@ async function appendStreamedBlock(content, block, tokenDelay) {
   block.setAttribute('inert', '');
   content.append(block);
 
+  const shouldPause = createTokenPacer(tokenBatchSize);
   for (const operation of operations) {
     if (operation.type === 'node') {
       operation.parent.append(operation.node);
       continue;
     }
     operation.node.appendData(operation.value);
-    if (delay > 0) await wait(delay);
+    if (delay > 0 && shouldPause()) await wait(delay);
   }
 
   block.classList.remove('is-streaming');
@@ -159,6 +160,12 @@ export function createConversation(profile, imageLightbox = createImageLightbox(
         const roundedDuration = Math.round(durationSeconds);
         const durationUnit = roundedDuration === 1 ? 'second' : 'seconds';
         const record = element('div', { className: 'thought-record' });
+        const label = `Thought for ${roundedDuration} ${durationUnit}`;
+        if (!detail) {
+          record.textContent = label;
+          content.append(record);
+          return;
+        }
         const panel = element(
           'div',
           {
@@ -177,7 +184,7 @@ export function createConversation(profile, imageLightbox = createImageLightbox(
             className: 'thought-record-toggle',
             attributes: { type: 'button', 'aria-expanded': 'false' },
           },
-          element('span', { text: `Thought for ${roundedDuration} ${durationUnit}` }),
+          element('span', { text: label }),
           element('span', {
             className: 'thought-record-chevron',
             text: '›',
@@ -226,13 +233,13 @@ export function createConversation(profile, imageLightbox = createImageLightbox(
         activeStrong = null;
         paragraph.append(document.createTextNode(character));
       },
-      async appendBlocks(blocks, tokenDelay = 8) {
+      async appendBlocks(blocks, tokenDelay = 8, tokenBatchSize = 1) {
         const prefersReducedMotion = globalThis.matchMedia?.(
           '(prefers-reduced-motion: reduce)',
         ).matches;
         const delay = prefersReducedMotion ? 0 : tokenDelay;
         for (const block of renderAnswerBlocks(blocks, profile)) {
-          await appendStreamedBlock(content, block, delay);
+          await appendStreamedBlock(content, block, delay, tokenBatchSize);
         }
       },
       startEmphasisList() {
@@ -265,13 +272,11 @@ export function createConversation(profile, imageLightbox = createImageLightbox(
         if (followUps) content.append(followUps);
       },
       appendUnknownExplanation() {
-        content.append(
-          element(
-            'div',
-            { className: 'unknown-explanation' },
-            createRoutingExplanationTrigger(),
-          ),
-        );
+        if (!paragraph) {
+          paragraph = element('p', { className: 'answer-text' });
+          content.append(paragraph);
+        }
+        paragraph.prepend(createRoutingExplanationTrigger());
       },
       showImageProcess(message, image) {
         if (image) {

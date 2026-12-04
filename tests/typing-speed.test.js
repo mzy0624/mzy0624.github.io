@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { getTypingDelay } from '../src/api/typing-speed.js';
+import { createTokenPacer, getTypingDelay } from '../src/api/typing-speed.js';
 
 test('uses progressively shorter token delays for longer output', () => {
   const shortDelay = getTypingDelay(60);
@@ -21,4 +21,18 @@ test('respects the configured speed cap and reduced-motion instant output', () =
 test('rejects invalid typing inputs', () => {
   assert.throws(() => getTypingDelay(-1), RangeError);
   assert.throws(() => getTypingDelay(100, Number.NaN), RangeError);
+});
+
+test('fractional token pacing distributes 1.5x speed evenly without dropping characters', () => {
+  const normal = createTokenPacer();
+  const fast = createTokenPacer(1.5);
+  assert.deepEqual(Array.from({ length: 6 }, normal), [true, true, true, true, true, true]);
+  assert.deepEqual(Array.from({ length: 6 }, fast), [false, true, true, false, true, true]);
+  assert.equal(Array.from({ length: 600 }, createTokenPacer(1.5)).filter(Boolean).length, 400);
+});
+
+test('token pacing rejects invalid rates', () => {
+  for (const rate of [0, 0.5, Number.NaN, Infinity]) {
+    assert.throws(() => createTokenPacer(rate), RangeError);
+  }
 });

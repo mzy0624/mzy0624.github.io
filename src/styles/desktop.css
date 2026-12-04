@@ -38,6 +38,16 @@
     padding: 9px 11px 9px 20px;
   }
 
+  .composer-toggle {
+    height: 28px;
+    font-size: 12px;
+  }
+
+  .send-button svg {
+    width: 18px;
+    height: 18px;
+  }
+
   .service-teaching-meta {
     grid-template-columns: 160px minmax(0, 1fr);
   }

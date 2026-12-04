@@ -1,6 +1,7 @@
 import { asset, element } from '../api/dom.js';
 import { getPublicationVenuePrefix, groupPublications } from '../data/publication-groups.js';
 import { getPublicationAuthorDisplay } from '../data/publication-authors.js';
+import { getPublicationIcon } from '../data/publication-icons.js';
 import { createPublicationAuthorsTooltip } from './publication-authors-tooltip.js';
 import { site } from '../data/site.js';
 
@@ -159,15 +160,26 @@ function publicationAuthors(publication, profileName) {
   ];
 }
 
-function publicationEntry(publication, profileName) {
+function publicationEntry(publication, profileName, icons) {
+  const icon = getPublicationIcon(publication, icons);
+  const [authors, authorNotes] = publicationAuthors(publication, profileName);
   return element(
     'article',
     { className: 'publication-entry' },
-    element('h2', { className: 'publication-title', text: publication.title }),
     element(
       'div',
-      { className: 'publication-copy' },
-      publicationAuthors(publication, profileName),
+      { className: `publication-header${icon ? ' has-icon' : ''}` },
+      icon ? element('img', {
+        className: 'publication-icon',
+        attributes: { src: asset(icon), alt: '', 'aria-hidden': 'true' },
+      }) : null,
+      element(
+        'div',
+        { className: 'publication-copy' },
+        element('h2', { className: 'publication-title', text: publication.title }),
+        authors,
+      ),
+      authorNotes,
       element(
         'p',
         { className: 'publication-venue' },
@@ -317,7 +329,7 @@ const blockRenderers = {
           'section',
           { className: 'publication-section' },
           element('h2', { className: 'publication-heading', text: heading }),
-          publications.map((publication) => publicationEntry(publication, profile.publicationName)),
+          publications.map((publication) => publicationEntry(publication, profile.publicationName, profile.publicationIcons)),
         ),
       ),
     );

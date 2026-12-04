@@ -22,6 +22,7 @@ test('profile image warmup covers local UI images without preloading large on-de
   assert.ok(profile.skills.every(({ icon }) => assets.includes(icon)));
   assert.ok(profile.hobbies.every(({ icon }) => assets.includes(icon)));
   assert.ok(profile.internships.every(({ icon }) => assets.includes(icon)));
+  assert.ok(Object.values(profile.publicationIcons).every((icon) => assets.includes(icon)));
 });
 
 test('splits startup UI assets from deferred logos, icons, and portrait media', () => {
@@ -37,6 +38,7 @@ test('splits startup UI assets from deferred logos, icons, and portrait media', 
   assert.ok(profile.affiliations.every(({ logo }) => deferred.includes(logo)));
   assert.ok(profile.skills.every(({ icon }) => deferred.includes(icon)));
   assert.ok(profile.hobbies.every(({ icon }) => deferred.includes(icon)));
+  assert.ok(Object.values(profile.publicationIcons).every((icon) => deferred.includes(icon)));
   assert.ok(answerAssets.every((path) => deferred.includes(path)));
   if (answerAssets.length > 0) {
     assert.deepEqual(deferred.slice(-answerAssets.length), answerAssets);

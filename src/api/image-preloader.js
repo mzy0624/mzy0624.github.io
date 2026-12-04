@@ -26,6 +26,7 @@ function collectImageFields(value, paths) {
 export function profileImageAssets(profile) {
   const paths = new Set(persistentUiImageAssets);
   collectImageFields(profile, paths);
+  Object.values(profile.publicationIcons || {}).forEach((icon) => paths.add(icon));
   return [...paths];
 }
 

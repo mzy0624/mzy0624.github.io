@@ -5,7 +5,7 @@ Profile, answer, and routing content lives in this directory. Papers live in sel
 ## Files
 
 - `site.json`: owner name, publication name, Agent name, page metadata, copyright year, avatar path, startup-loader Cookie, source-repository button and hover Easter egg, composer placeholder, and hero greetings.
-- `profile.json`: emails, affiliations, links, education, skills, hobbies, services, and correspondence addresses.
+- `profile.json`: emails, affiliations, links, education, skills, hobbies, services, correspondence addresses, and publication venue icons.
 - `answers.json`: fixed answer variants, structured answer blocks, portrait metadata, unknown responses, and repeat responses.
 - `questions.json`: labels, display prompts, synonymous questions, keyword fallback data, routing-data examples, Try Asking placement, and follow-up placement.
 - `router/label-boundaries.json`: semantic inclusion and exclusion rules for every label.
@@ -49,6 +49,8 @@ Every label in `questions.json` points to an answer through `answerId`. Labels l
 Changing an existing answer or question does not require application-code changes. A genuinely new structured block type still requires a renderer in `src/components/answers.js`.
 
 ## Publications
+
+`profile.json → publicationIcons` maps venue names to SVG paths. The match uses `venueShort` and `venue`, regardless of publication type or review status; an unknown venue simply has no icon.
 
 The name used to underline the homepage owner in author lists is `site.json → owner.publicationName`. Every publication must include that exact value in `authors`.
 
