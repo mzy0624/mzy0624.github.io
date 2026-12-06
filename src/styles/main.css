@@ -1231,7 +1231,7 @@ html:active-view-transition .header-identity {
 }
 
 .response-detail .publication-venue {
-  margin-top: 2px;
+  margin-top: 8px;
 }
 
 .publication-first-author {
@@ -1910,7 +1910,7 @@ html:active-view-transition .header-identity {
   display: flex;
   flex-wrap: wrap;
   gap: 7px;
-  margin-top: 13px;
+  margin-top: 7px;
 }
 
 .paper-action:hover:not(:disabled) {
@@ -1929,6 +1929,10 @@ html:active-view-transition .header-identity {
   border-color: #a9cfe9;
   color: #18598e;
   background: #e4f2fb;
+}
+
+.paper-action.publication-venue-action:disabled {
+  cursor: default;
 }
 
 .response-muted {

@@ -58,9 +58,9 @@ test('fast responses preserve all five process choices and the separate Thinking
   }
 });
 
-test('fast responses reduce loading and thinking waits at 1.5x speed', async (t) => {
-  assert.equal(fastResponseTiming.speed, 1.5);
-  assert.equal(fastResponseTiming.timeScale, 1 / 1.5);
+test('fast responses reduce loading and thinking waits at 2x speed', async (t) => {
+  assert.equal(fastResponseTiming.speed, 2);
+  assert.equal(fastResponseTiming.timeScale, 1 / 2);
   const waits = captureWaits(t);
   for (const sample of [0.45, 0.65, 0.8, 0.95]) {
     await collect(createAgent(sample), 'identity_general');
@@ -75,7 +75,7 @@ test('fast responses reduce loading and thinking waits at 1.5x speed', async (t)
   }
 });
 
-test('fast responses keep every streamed token with a fractional 1.5x pacing rate', async (t) => {
+test('fast responses keep every streamed token at a 2x pacing rate', async (t) => {
   const waits = captureWaits(t);
   for (const label of ['identity_general', 'research']) {
     const normal = await collect(createAgent(0, 8), label);

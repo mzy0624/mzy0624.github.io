@@ -88,19 +88,26 @@ function bibliographyButton(bib) {
   return button;
 }
 
+function publicationVenueAction(publication) {
+  return publicationResource(publication.venueShort, publication.resources.official, {
+    className: 'publication-venue-action',
+  }) || element('button', {
+    className: 'paper-action publication-venue-action',
+    text: publication.venueShort,
+    attributes: { type: 'button', disabled: true },
+  });
+}
+
 function publicationActions(publication) {
   const actions = [
+    publicationVenueAction(publication),
     publicationSummaryButton(publication.summary),
     publicationResource('PDF', publication.resources.pdf),
     publicationResource('Code', publication.resources.code, { download: true }),
     publicationResource('Poster', publication.resources.poster),
     bibliographyButton(publication.resources.bib),
-    publicationResource(publication.venueShort, publication.resources.official, {
-      className: 'publication-venue-action',
-    }),
   ].filter(Boolean);
 
-  if (actions.length === 0) return null;
   return element(
     'div',
     {
@@ -180,6 +187,10 @@ function publicationEntry(publication, profileName, icons) {
         authors,
       ),
       authorNotes,
+    ),
+    element(
+      'div',
+      { className: 'publication-details' },
       element(
         'p',
         { className: 'publication-venue' },
@@ -188,10 +199,6 @@ function publicationEntry(publication, profileName, icons) {
           : null,
         element('em', { text: publication.venue }),
       ),
-    ),
-    element(
-      'div',
-      { className: 'publication-details' },
       publicationActions(publication),
     ),
   );

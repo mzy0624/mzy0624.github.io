@@ -26,6 +26,7 @@ src/data/publications.generated.json
 
 # Local publication-manager backups
 publication-backups/
+*.bak
 
 # Logs
 *.log

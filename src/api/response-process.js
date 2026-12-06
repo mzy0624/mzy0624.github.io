@@ -12,7 +12,7 @@ export const responseLoadingDurationMs = 1000;
 export const thinkingDurationSeconds = Object.freeze([2, 5]);
 export const longThinkingDurationSeconds = Object.freeze([5, 10]);
 export const organizingAnswerStatus = 'Organizing the answer';
-const fastResponseSpeed = 1.5;
+const fastResponseSpeed = 2;
 export const fastResponseTiming = Object.freeze({
   speed: fastResponseSpeed,
   timeScale: 1 / fastResponseSpeed,
