@@ -29,9 +29,19 @@ npm run build
 
 模型、WASM、问题库向量和阈值配置均位于 `public/`。路由数据与评测材料位于 `training/`。
 
+## 编辑学术服务与实习经历
+
+执行 `npm run dev`，通过 localhost 打开主页，开启顶栏的 **Admin**。提问 Academic Service 或 Internship，在回答中点击 **Edit** 即可增删、排序和修改条目，并从 `public/assets/icons/` 选择和预览图标。多个年份或学期用英文逗号分隔（例如 `Fall 2026, Spring 2027`），实习详情每行一条。
+
+**Confirm** 只在当前标签页预览，**Discard** 撤销该板块的预览，刷新会清除所有未提交的修改。**Submit** 只将当前板块写入 `content/profile.json`，原文件自动备份到 `profile-backups/`，不会自动执行 Git 提交或推送。
+
 ## 添加论文
 
-日常维护推荐使用独立的交互式 CLI：
+执行 `npm run dev`，在本机打开主页。点击顶栏右侧的 **Admin**，在论文回答中点击 **Edit** 或 **+ Add publication**。**Confirm** 仅在当前标签页预览修改（包括附件和删除），**Submit** 才将该篇论文写入本地，**Discard** 放弃预览。刷新页面会清除所有未提交的修改。提交编辑或删除时，原目录会备份到 `publication-backups/`，不会自动执行 Git 提交或推送。
+
+勾选 **Private** 会为目录名添加 `private-` 前缀。Logo 可自动匹配或从 `public/assets/icons/` 中选择。附件可填写 URL 或选择文件，每次保存最多上传 96 MiB。局域网预览和 GitHub Pages 不提供编辑功能。
+
+也可使用独立的交互式 CLI：
 
 ```bash
 npm run publication:manage

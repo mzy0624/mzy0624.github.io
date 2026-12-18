@@ -4,6 +4,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { validatePublicationAuthors } from '../../src/data/publication-authors.js';
 import { publicationTypes } from '../../src/data/publication-groups.js';
+import { publicationIconDirectory } from '../../src/data/publication-icons.js';
 
 export const projectRoot = fileURLToPath(new URL('../..', import.meta.url));
 export const localResourceFiles = Object.freeze({
@@ -32,6 +33,13 @@ export function validatePublication(record) {
   if (/^\s*In\s*:/i.test(record.venue)) throw new Error(`Publication "${record.id}": venue must not include In:.`);
   if (record.summary !== undefined && record.summary !== null && typeof record.summary !== 'string') {
     throw new Error(`Publication "${record.id}": summary must be text when provided.`);
+  }
+  if (record.logo !== undefined && record.logo !== null) {
+    if (typeof record.logo !== 'string' || (record.logo.trim() && (
+      /[\/\\:?#\0]/.test(record.logo) || ['.', '..'].includes(record.logo.trim())
+    ))) {
+      throw new Error(`Publication "${record.id}": logo must be a filename in public/${publicationIconDirectory}, or null.`);
+    }
   }
   if (record.resources !== undefined && (!record.resources || typeof record.resources !== 'object' || Array.isArray(record.resources))) {
     throw new Error(`Publication "${record.id}": resources must be an object.`);
@@ -86,6 +94,9 @@ export async function scanPublications(root = projectRoot, { includeIgnored = tr
       if (record.id !== name) throw new Error('id must match the publication directory name (or be omitted).');
     } catch (error) {
       throw new Error(`${path.relative(root, manifestPath)}: ${error.message}`);
+    }
+    if (record.logo?.trim() && !(await isRegularFile(path.join(root, 'public', publicationIconDirectory, record.logo.trim())))) {
+      throw new Error(`${path.relative(root, manifestPath)}: logo not found in public/${publicationIconDirectory}: ${record.logo.trim()}`);
     }
     const resources = { pdf: null, code: null, poster: null, bib: null, official: record.resources?.official || null };
     for (const [key, filename] of Object.entries(localResourceFiles)) {

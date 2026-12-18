@@ -28,10 +28,6 @@
     height: 16px;
   }
 
-  .service-teaching-meta {
-    grid-template-columns: 140px minmax(0, 1fr);
-  }
-
   .site-header {
     padding-left: 76px;
   }
@@ -147,8 +143,6 @@
     top: 68px;
     right: 12px;
     left: auto;
-    width: max-content;
-    transform: translateY(-5px);
   }
 
   .main-shell {
@@ -158,7 +152,7 @@
   }
 
   .hero h1 {
-    font-size: clamp(20px, 1vw, 25px);
+    font-size: 20px;
   }
 
   .ask-area {
@@ -186,8 +180,6 @@
 
   .suggestion-question {
     min-height: 6px;
-    padding-top: 8px;
-    padding-bottom: 8px;
     font-size: 13px;
   }
 
@@ -240,23 +232,15 @@
   }
 
   .education-copy .education-period,
-  .hobby-copy .hobby-since,
-  .publication-heading,
-  .service-heading {
+  .hobby-copy .hobby-since {
     font-size: 10px;
   }
 
-  .skill-list {
+  .answer-item-grid {
     grid-template-columns: 1fr;
   }
 
-  .skill-icon,
-    .education-icon,
-  .hobby-icon,
-  .service-item-icon,
-  .publication-icon,
-  .contact-email-icon,
-  .correspondence-icon {
+  .answer-item-icon {
     width: 22px;
     height: 22px;
     flex-basis: 22px;
@@ -275,8 +259,6 @@
   }
 
   .identity-affiliation-logo img {
-    width: auto;
-    max-width: 100%;
     height: 30px;
   }
 
@@ -307,11 +289,6 @@
 
   .publication-header.has-icon {
     column-gap: 12px;
-  }
-
-  .service-teaching-meta {
-    grid-template-columns: 1fr;
-    row-gap: 2px;
   }
 
   .unknown-explanation-tooltip {

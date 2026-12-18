@@ -2,6 +2,7 @@ import { createReadStream } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { generatedCatalogPath, projectRoot, publicationsPath, scanPublications } from './publications.mjs';
+import { installLocalEditorApi } from './local-editor-api.mjs';
 
 const contentTypes = {
   '.pdf': 'application/pdf', '.zip': 'application/zip', '.png': 'image/png', '.bib': 'text/plain; charset=utf-8',
@@ -37,15 +38,26 @@ export function publicationsPlugin(root = projectRoot) {
     },
     configureServer(server) {
       server.watcher.add(sourceRoot);
-      const reload = (filename) => {
-        if (!filename.startsWith(`${sourceRoot}${path.sep}`)) return;
+      let timer;
+      const notify = () => {
         const module = server.moduleGraph.getModuleById(catalogPath);
         if (module) server.moduleGraph.invalidateModule(module);
-        server.ws.send({ type: 'full-reload', path: '*' });
+        clearTimeout(timer);
+        timer = setTimeout(() => {
+          server.ws.send({ type: 'custom', event: 'publications:changed' });
+        }, 180);
       };
-      server.watcher.on('add', reload).on('change', reload).on('unlink', reload);
+      installLocalEditorApi(server, root, notify);
+      // Swapping publications/ with another directory can emit only a root
+      // addDir event, with no changes reported for the files inside it.
+      const events = ['add', 'change', 'unlink', 'addDir', 'unlinkDir'];
+      const reload = (filename) => {
+        if (filename === sourceRoot || filename.startsWith(`${sourceRoot}${path.sep}`)) notify();
+      };
+      for (const event of events) server.watcher.on(event, reload);
       server.httpServer?.once('close', () => {
-        server.watcher.off('add', reload).off('change', reload).off('unlink', reload);
+        clearTimeout(timer);
+        for (const event of events) server.watcher.off(event, reload);
       });
       server.middlewares.use(async (request, response, next) => {
         let pathname;

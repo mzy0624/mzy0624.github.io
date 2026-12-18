@@ -3,8 +3,7 @@
 import { readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { validatePublicationAuthors } from '../src/data/publication-authors.js';
-import { publicationTypes } from '../src/data/publication-groups.js';
+import { normalizeRoutingAlias } from '../src/models/prompt-normalization.js';
 import { scanPublications } from './lib/publications.mjs';
 
 const projectRoot = fileURLToPath(new URL('..', import.meta.url));
@@ -90,6 +89,14 @@ site.heroGreetings?.forEach((greeting, index) => requireText(greeting, `site.her
 addAsset(site.assets?.avatar, 'site.assets.avatar');
 addAsset(site.assets?.profileLink, 'site.assets.profileLink');
 addAsset(site.assets?.externalLink, 'site.assets.externalLink');
+if (site.mapMyVisitors?.enabled) {
+  const { siteId, widgetKey, hosts } = site.mapMyVisitors;
+  requireText(siteId, 'site.mapMyVisitors.siteId');
+  requireText(widgetKey, 'site.mapMyVisitors.widgetKey');
+  if (!Array.isArray(hosts) || !hosts.length || hosts.some((host) => !isText(host) || /[\s/:]/.test(host))) {
+    fail('site.mapMyVisitors.hosts must list hostnames without protocols, ports or paths.');
+  }
+}
 if (site.sourceRepository?.enabled) {
   requireText(site.sourceRepository.ariaLabel, 'site.sourceRepository.ariaLabel');
   requireText(site.sourceRepository.url, 'site.sourceRepository.url');
@@ -223,13 +230,7 @@ questionContent.labels?.forEach((label, index) => {
     label.routingAliases?.forEach((alias, aliasIndex) => {
       requireText(alias, `label ${label.id}.routingAliases[${aliasIndex}]`);
       if (!isText(alias)) return;
-      const normalizedAlias = alias
-        .normalize('NFKC')
-        .toLocaleLowerCase()
-        .replace(/\s+/g, ' ')
-        .trim()
-        .replace(/[.!?。！？]+$/u, '')
-        .trim();
+      const normalizedAlias = normalizeRoutingAlias(alias);
       const existingLabel = routingAliases.get(normalizedAlias);
       if (existingLabel) {
         fail(`Routing alias "${alias}" is shared by labels "${existingLabel}" and "${label.id}".`);
@@ -290,26 +291,11 @@ questionBank.labels?.forEach(({ labelId, questions: prototypes }) => {
   }
 });
 
-requireArray(publications, 'publications');
-const publicationIds = new Set();
-publications?.forEach((publication, index) => {
-  try {
-    validatePublicationAuthors(publication);
-  } catch (error) {
-    fail(error.message);
-  }
-  requireText(publication.id, `publications[${index}].id`);
-  requireText(publication.title, `publications[${index}].title`);
-  requireText(publication.type, `publications[${index}].type`);
-  if (!publicationTypes.includes(publication.type)) fail(`Unsupported publication type: ${publication.type}`);
-  requireText(publication.venue, `publications[${index}].venue`);
-  requireText(publication.venueShort, `publications[${index}].venueShort`);
-  if (publicationIds.has(publication.id)) fail(`Duplicate publication id "${publication.id}".`);
-  publicationIds.add(publication.id);
-  if (!publication.authors?.includes(site.owner.publicationName)) {
+for (const publication of publications) {
+  if (!publication.authors.includes(site.owner.publicationName)) {
     fail(`Publication "${publication.id}" must include site.owner.publicationName in authors.`);
   }
-});
+}
 
 await Promise.all([...assetPaths].map(async (assetPath) => {
   const file = path.join(publicRoot, assetPath);

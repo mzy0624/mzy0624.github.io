@@ -7,6 +7,21 @@ export const publicationGroupDefinitions = Object.freeze([
 
 export const publicationTypes = Object.freeze(publicationGroupDefinitions.map(({ type }) => type));
 
+export const publicationVenueOrder = Object.freeze(['NeurIPS', 'ICML', 'ICLR', 'AAAI', 'IJCAI']);
+
+export function matchPublicationVenue(publication, names) {
+  const venue = `${publication.venueShort || ''} ${publication.venue || ''}`;
+  return names.find((name) => {
+    const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    return new RegExp(`(?:^|[^a-z0-9])${escaped}(?=$|[^a-z0-9])`, 'i').test(venue);
+  });
+}
+
+function venuePosition(publication) {
+  const index = publicationVenueOrder.indexOf(matchPublicationVenue(publication, publicationVenueOrder));
+  return index < 0 ? publicationVenueOrder.length : index;
+}
+
 export function getPublicationVenuePrefix(type) {
   return publicationGroupDefinitions.find((group) => group.type === type)?.venuePrefix || '';
 }
@@ -22,14 +37,12 @@ export function groupPublications(publications, authorName = '') {
       type,
       heading,
       publications: publications
-        .map((publication, sourceIndex) => ({ publication, sourceIndex }))
-        .filter(({ publication }) => publication.type === type)
+        .filter((publication) => publication.type === type)
         .sort((left, right) => (
-          authorPosition(left.publication) - authorPosition(right.publication)
-          || Number(right.publication.year) - Number(left.publication.year)
-          || left.sourceIndex - right.sourceIndex
-        ))
-        .map(({ publication }) => publication),
+          authorPosition(left) - authorPosition(right)
+          || Number(right.year) - Number(left.year)
+          || venuePosition(left) - venuePosition(right)
+        )),
     }))
     .filter(({ publications: groupedPublications }) => groupedPublications.length > 0);
 }

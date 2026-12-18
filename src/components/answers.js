@@ -19,11 +19,19 @@ function externalLink(text, href) {
   });
 }
 
+function answerItemIcon(path) {
+  return element('img', {
+    className: 'answer-item-icon',
+    attributes: { src: asset(path), alt: '', 'aria-hidden': 'true' },
+  });
+}
+
 function publicationResource(label, href, { download = false, className = '' } = {}) {
   if (!href) return null;
 
   const isExternal = isWebUrl(href);
-  const resolvedHref = isExternal ? href : asset(href);
+  const isPreview = href.startsWith('blob:');
+  const resolvedHref = isExternal || isPreview ? href : asset(href);
   const shouldDownload = download && !isExternal;
 
   return element('a', {
@@ -33,7 +41,7 @@ function publicationResource(label, href, { download = false, className = '' } =
       href: resolvedHref,
       target: shouldDownload ? null : '_blank',
       rel: shouldDownload ? null : 'noreferrer',
-      download: shouldDownload,
+      download: shouldDownload && (isPreview ? 'code.zip' : true),
     },
   });
 }
@@ -47,7 +55,7 @@ function publicationSummaryButton(summary) {
     'span',
     { className: 'publication-tldr-control' },
     element('button', {
-      className: 'paper-action publication-tldr-trigger',
+      className: 'paper-action',
       text: 'TL;DR',
       attributes: {
         type: 'button',
@@ -121,14 +129,12 @@ function publicationActions(publication) {
   );
 }
 
-function publicationAuthors(publication, profileName) {
+export function publicationAuthors(publication, profileName) {
   const { authors, notes, remainingAuthors, credit } = getPublicationAuthorDisplay(publication);
-  const authorLine = element('p', { className: 'response-muted publication-authors' });
+  const authorLine = element('p', { className: 'publication-authors' });
 
   authors.forEach(({ name, isFirstAuthor, markers }, index) => {
-    if (index > 0) {
-      authorLine.append(document.createTextNode(', '));
-    }
+    if (index > 0) authorLine.append(document.createTextNode(', '));
 
     let authorName = element('span', { text: name });
     if (name === profileName) {
@@ -172,14 +178,11 @@ function publicationEntry(publication, profileName, icons) {
   const [authors, authorNotes] = publicationAuthors(publication, profileName);
   return element(
     'article',
-    { className: 'publication-entry' },
+    { className: 'publication-entry', attributes: { 'data-publication-id': publication.id } },
     element(
       'div',
       { className: `publication-header${icon ? ' has-icon' : ''}` },
-      icon ? element('img', {
-        className: 'publication-icon',
-        attributes: { src: asset(icon), alt: '', 'aria-hidden': 'true' },
-      }) : null,
+      icon ? answerItemIcon(icon) : null,
       element(
         'div',
         { className: 'publication-copy' },
@@ -194,21 +197,11 @@ function publicationEntry(publication, profileName, icons) {
       element(
         'p',
         { className: 'publication-venue' },
-        getPublicationVenuePrefix(publication.type)
-          ? element('span', { className: 'publication-venue-prefix', text: getPublicationVenuePrefix(publication.type) })
-          : null,
+        getPublicationVenuePrefix(publication.type) || null,
         element('em', { text: publication.venue }),
       ),
       publicationActions(publication),
     ),
-  );
-}
-
-function list(items, className = 'response-list') {
-  return element(
-    'ul',
-    { className },
-    items.map((item) => element('li', {}, item)),
   );
 }
 
@@ -258,10 +251,7 @@ function timelineList(profile, entries, { titleKey }) {
         element(
           'div',
           { className: 'education-summary' },
-          element('img', {
-            className: 'education-icon',
-            attributes: { src: asset(entry.icon), alt: '', 'aria-hidden': 'true' },
-          }),
+          answerItemIcon(entry.icon),
           element(
             'div',
             { className: 'education-copy' },
@@ -277,6 +267,20 @@ function timelineList(profile, entries, { titleKey }) {
         ),
         entry.details?.length ? educationDetails(profile, entry.details) : null,
       ),
+    ),
+  );
+}
+
+function serviceItem(icon, title, label, ...details) {
+  return element(
+    'article',
+    { className: 'service-item' },
+    answerItemIcon(icon),
+    element(
+      'div',
+      { className: 'service-copy' },
+      element('h3', { text: title }),
+      element('p', {}, element('strong', { text: `${label}: ` }), ...details),
     ),
   );
 }
@@ -347,21 +351,20 @@ const blockRenderers = {
   },
 
   internships(profile) {
-    return timelineList(profile, profile.internships, { titleKey: 'name' });
+    const list = timelineList(profile, profile.internships, { titleKey: 'name' });
+    list.classList.add('internship-list');
+    return list;
   },
 
   skills(profile) {
     return element(
       'div',
-      { className: 'response-detail skill-list' },
+      { className: 'response-detail skill-list answer-item-grid' },
       profile.skills.map((skill) =>
         element(
           'div',
           { className: 'skill-item' },
-          element('img', {
-            className: 'skill-icon',
-            attributes: { src: asset(skill.icon), alt: '', 'aria-hidden': 'true' },
-          }),
+          answerItemIcon(skill.icon),
           element(
             'div',
             { className: 'skill-copy' },
@@ -386,10 +389,7 @@ const blockRenderers = {
         element(
           'li',
           { className: 'contact-email-item' },
-          element('img', {
-            className: 'contact-email-icon',
-            attributes: { src: asset(email.icon), alt: '', 'aria-hidden': 'true' },
-          }),
+          answerItemIcon(email.icon),
           element(
             'div',
             { className: 'contact-email-copy' },
@@ -416,10 +416,7 @@ const blockRenderers = {
           element(
             'div',
             { className: 'hobby-summary' },
-            element('img', {
-              className: 'hobby-icon',
-              attributes: { src: asset(hobby.icon), alt: '', 'aria-hidden': 'true' },
-            }),
+            answerItemIcon(hobby.icon),
             element(
               'div',
               { className: 'hobby-copy' },
@@ -439,54 +436,18 @@ const blockRenderers = {
       { className: 'response-detail service-list' },
       element(
         'section',
-        { className: 'service-section' },
+        { className: 'service-section answer-item-grid' },
         element('h2', { className: 'service-heading', text: 'Conference Reviewer' }),
-        profile.services.academic.map((service) =>
-          element(
-            'article',
-            { className: 'service-item' },
-            element('img', {
-              className: 'service-item-icon',
-              attributes: { src: asset(service.icon), alt: '', 'aria-hidden': 'true' },
-            }),
-            element(
-              'div',
-              { className: 'service-copy' },
-              element('h3', { text: service.organization }),
-              element(
-                'p',
-                {},
-                element('strong', { text: service.years.length === 1 ? 'Year: ' : 'Years: ' }),
-                service.years.join(', '),
-              ),
-            ),
-          ),
+        profile.services.academic.map(({ icon, organization, years }) =>
+          serviceItem(icon, organization, years.length === 1 ? 'Year' : 'Years', years.join(', ')),
         ),
       ),
       element(
         'section',
         { className: 'service-section' },
         element('h2', { className: 'service-heading', text: 'Teaching Assistant' }),
-        profile.services.teachingAssistants.map((experience) =>
-          element(
-            'article',
-            { className: 'service-item service-teaching-item' },
-            element('img', {
-              className: 'service-item-icon',
-              attributes: { src: asset(experience.icon), alt: '', 'aria-hidden': 'true' },
-            }),
-            element(
-              'div',
-              { className: 'service-copy' },
-              element('h3', { text: experience.course }),
-              element(
-                'div',
-                { className: 'service-teaching-meta' },
-                element('p', {}, element('strong', { text: 'Teacher: ' }), experience.teacher),
-                element('p', {}, element('strong', { text: 'Semesters: ' }), experience.semesters.join(' · ')),
-              ),
-            ),
-          ),
+        profile.services.teachingAssistants.map(({ icon, course, teacher, semesters }) =>
+          serviceItem(icon, course, 'Teacher', teacher, semesters.length ? ` (${semesters.join(', ')})` : ''),
         ),
       ),
     );
@@ -503,10 +464,7 @@ const blockRenderers = {
           element(
             'div',
             { className: 'correspondence-summary' },
-            element('img', {
-              className: 'correspondence-icon',
-              attributes: { src: asset(icon), alt: '', 'aria-hidden': 'true' },
-            }),
+            answerItemIcon(icon),
             element('h2', { text: title }),
           ),
           element(

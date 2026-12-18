@@ -171,7 +171,7 @@ export class AcademicAgent {
     this.responseProcessTimeScale = responseProcessTimeScale;
     this.conversationStates = new Map();
     this.conversationSequence = 0;
-    this.activeConversationId = this.startConversation();
+    this.startConversation();
   }
 
   startConversation() {
@@ -372,10 +372,7 @@ export class AcademicAgent {
     const { response, isRepeatResponse } = this.selectAnswer(routed.answerId);
     const answer = this.answersById.get(routed.answerId);
     const allowThinking = thinkingEnabled && answer.repeatMode !== 'stateless' && !isRepeatResponse;
-    const process = sampleResponseProcess(this.processRandom, {
-      allowThinking,
-      allowLongThinking: allowThinking,
-    });
+    const process = sampleResponseProcess(this.processRandom, { allowThinking });
     if (process.mode === 'immediate') {
       if (loaderVisible) yield { type: 'loading-end' };
     } else if (process.mode === 'loading') {
@@ -413,32 +410,17 @@ export class AcademicAgent {
       yield { type: 'image-progress', message: 'Almost ready' };
       await wait(finishingDelay * timeScale);
       yield { type: 'image', value: response.image };
-      yield {
-        type: 'done',
-        intentId: routed.intent.id,
-        confidence: routed.confidence,
-        source: routed.source,
-        modelId: routed.modelId,
-        answerId: routed.answerId,
-        isRepeatResponse,
-      };
-      return;
+    } else {
+      const reducedMotion = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+      const delay = reducedMotion ? 0 : this.typingDelay;
+      const blocks = response.blocks || [];
+      const before = blocks.filter(({ position }) => position === 'before');
+      const after = blocks.filter(({ position }) => position !== 'before');
+      yield* streamAnswerBlocks(before, delay, tokenBatchSize);
+      yield* streamAnswerTokens(response, delay, tokenBatchSize);
+      yield* streamAnswerBlocks(after, delay, tokenBatchSize);
     }
 
-    const prefersReducedMotion = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    const delay = prefersReducedMotion ? 0 : this.typingDelay;
-    const responseBlocks = response.blocks || [];
-    yield* streamAnswerBlocks(
-      responseBlocks.filter(({ position }) => position === 'before'),
-      delay,
-      tokenBatchSize,
-    );
-    yield* streamAnswerTokens(response, delay, tokenBatchSize);
-    yield* streamAnswerBlocks(
-      responseBlocks.filter(({ position }) => position !== 'before'),
-      delay,
-      tokenBatchSize,
-    );
     yield {
       type: 'done',
       intentId: routed.intent.id,

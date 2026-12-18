@@ -1,6 +1,7 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { lowerFirst, normalizeText, readJsonLines } from './lib/routing-data.mjs';
 
 const projectRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const sourcePath = resolve(projectRoot, 'content/router/routing-evaluation-source.json');
@@ -13,22 +14,8 @@ const calibrationPath = resolve(outputDirectory, 'calibration.jsonl');
 const testPath = resolve(outputDirectory, 'test.jsonl');
 const statsPath = resolve(outputDirectory, 'stats.json');
 
-function normalizeText(text) {
-  return text
-    .normalize('NFKC')
-    .toLocaleLowerCase('en-US')
-    .replace(/[^\p{L}\p{N}]+/gu, ' ')
-    .trim()
-    .replace(/\s+/g, ' ');
-}
-
 function stripTerminalPunctuation(text) {
   return text.trim().replace(/[.!?]+$/u, '');
-}
-
-function lowerFirst(text) {
-  if (/^I(?:['’\s]|$)/u.test(text)) return text;
-  return text ? `${text[0].toLocaleLowerCase('en-US')}${text.slice(1)}` : text;
 }
 
 function conversationalVariant(text, index) {
@@ -53,10 +40,6 @@ function pad(value) {
 
 function evaluationSplit(itemIndex, labelIndex = 0) {
   return (itemIndex + labelIndex) % 2 === 0 ? 'calibration' : 'test';
-}
-
-function readJsonLines(contents) {
-  return contents.trim().split('\n').filter(Boolean).map((line) => JSON.parse(line));
 }
 
 function assert(condition, message) {

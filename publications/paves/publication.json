@@ -1,0 +1,21 @@
+{
+  "id": "paves",
+  "type": "conference",
+  "title": "Complementary PAVE Specifications for Characterizing and Identifying LLM Capabilities",
+  "year": "2027",
+  "venue": "The 15th International Conference on Learning Representations, San Francisco, USA, 2027.",
+  "venueShort": "ICLR 2027",
+  "summary": "We show that PAVE specifications from different auxiliary models provide complementary views of model-task compatibility and propose RG-MAV, which leverages reference tasks to combine these views for LLM selection without evaluating candidates on the target task.",
+  "authors": [
+    "Yu-Tong Chen",
+    "Shuo Sun",
+    "Zi-Yu Mao",
+    "Wei Huang",
+    "Zhi-Hao Tan",
+    "Zhi-Hua Zhou"
+  ],
+  "firstAuthorCount": 2,
+  "resources": {
+    "official": "https://openreview.net/forum?id=K0INaZH2m1"
+  }
+}

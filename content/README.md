@@ -16,6 +16,12 @@ Static files referenced by these JSON files live under `public/assets/`. Paths a
 
 `site.json → startupLoading` controls the initial loading screen and its first-party cache Cookie. Increase `cookieVersion` whenever critical UI assets are replaced. On every visit, the loader waits only for the avatar and essential account/link icons, mounts the page, verifies that the corresponding DOM images are decoded, and waits for browser paint before it disappears. The Cookie records the validated asset version but never bypasses this display check. After entry, email icons, institution logos, answer icons, and portrait media are loaded one at a time during browser idle periods; portrait media is ordered last.
 
+### Visitor statistics
+
+`site.json → mapMyVisitors` links the top-left avatar in the header and sidebar to the public statistics page. Remove the section or set `enabled` to `false` to disable both the link and tracking. When reusing this site, supply your own `siteId` (after `/web/`), `widgetKey` (the image URL's `d` parameter), and production `hosts`. All hosts listed here share one counter.
+
+After startup, production pages on those hosts request a hidden 1×1 image from MapMyVisitors unless the browser signals Global Privacy Control or Do Not Track. This sends the visitor's IP address, browser request headers and site origin, not the chat. Disclose [MapMyVisitors](https://mapmyvisitors.com/b/policy) in your privacy notice and obtain prior consent where required before enabling the counter.
+
 ## Reuse checklist
 
 1. Replace the values in `site.json`.
@@ -51,6 +57,8 @@ Changing an existing answer or question does not require application-code change
 ## Publications
 
 `profile.json → publicationIcons` maps venue names to SVG paths. The match uses `venueShort` and `venue`, regardless of publication type or review status; an unknown venue simply has no icon.
+
+To override the icon for one paper, set `"logo": "iclr.svg"` in its `publication.json`. Only the filename is needed; it is loaded from `public/assets/icons/`, where the file must exist. Omit `logo`, or use `null` or an empty string, to keep automatic venue matching.
 
 The name used to underline the homepage owner in author lists is `site.json → owner.publicationName`. Every publication must include that exact value in `authors`.
 

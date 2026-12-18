@@ -88,12 +88,6 @@ export function preloadImage(path, { fetchPriority = 'auto' } = {}) {
   return promise;
 }
 
-export function preloadProfileImages(profile) {
-  return Promise.allSettled(
-    profileImageAssets(profile).map((path) => preloadImage(path)),
-  );
-}
-
 export function preloadImages(paths, { fetchPriority = 'auto' } = {}) {
   return Promise.all(paths.map((path) => preloadImage(path, { fetchPriority })));
 }

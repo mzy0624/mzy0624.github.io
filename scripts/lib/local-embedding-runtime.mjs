@@ -7,7 +7,7 @@ export const EMBEDDING_DIMENSIONS = 384;
 
 let extractorPromise = null;
 
-export function getLocalExtractor(projectRoot) {
+function getLocalExtractor(projectRoot) {
   if (!extractorPromise) {
     env.allowLocalModels = true;
     env.allowRemoteModels = false;

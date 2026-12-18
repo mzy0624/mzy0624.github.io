@@ -21,7 +21,6 @@ export function createPublicationAuthorsTooltip(authors) {
     attributes: { id: tooltipId, role: 'tooltip', hidden: true },
   });
   const control = element('span', {
-    className: 'publication-authors-control',
     attributes: { 'data-stream-atomic': '' },
   }, trigger);
   let pinned = false;

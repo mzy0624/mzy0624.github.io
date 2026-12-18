@@ -1,12 +1,13 @@
-// Match venue names, not publication types: an under-review preprint can
-// still use its conference's icon. Mapping and assets live in profile content.
+import { matchPublicationVenue } from './publication-groups.js';
+
+export const publicationIconDirectory = 'assets/icons/';
+
+// A paper-specific logo takes priority; otherwise match venue names, not
+// publication types, so under-review papers can still use conference icons.
 export function getPublicationIcon(publication, icons = {}) {
-  const venue = `${publication.venueShort || ''} ${publication.venue || ''}`;
-  for (const [name, icon] of Object.entries(icons)) {
-    const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    if (new RegExp(`(?:^|[^a-z0-9])${escaped}(?=$|[^a-z0-9])`, 'i').test(venue)) {
-      return icon;
-    }
+  if (typeof publication.logo === 'string' && publication.logo.trim()) {
+    return `${publicationIconDirectory}${publication.logo.trim()}`;
   }
-  return null;
+  const name = matchPublicationVenue(publication, Object.keys(icons));
+  return name === undefined ? null : icons[name];
 }

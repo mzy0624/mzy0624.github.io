@@ -69,9 +69,19 @@ The router only selects an answer ID. All answer content is fixed, local, and st
 
 More implementation details and the current calibration results are available in [training/EMBEDDING_ROUTER.md](training/EMBEDDING_ROUTER.md).
 
+## Editing Academic Service and Internships
+
+Run `npm run dev` on your computer, open the localhost URL and enable **Admin**. Ask about academic service or internships and click **Edit** in the answer. You can add, reorder or remove entries and preview icons from `public/assets/icons/`. Separate years or semesters with commas (e.g. `Fall 2026, Spring 2027`). Use one line per internship bullet.
+
+**Confirm** previews the section in this tab. **Discard** cancels the preview, and reloading clears all unsaved changes. **Submit** saves only that section to `content/profile.json` and backs up the previous file in `profile-backups/`. It does not commit or push to Git.
+
 ## Managing Publications
 
-Launch the interactive manager to list, add, edit, or remove papers:
+Run `npm run dev`, open the local address, click **Admin** at the top right and ask about publications. Choose **Edit** or **+ Add publication**. **Confirm** previews changes in the current tab only, including new attachments and deletions. Click **Submit** on that paper to write it to disk, or **Discard** to undo the preview. Reloading discards all unsubmitted changes. Edits and deletions are backed up in `publication-backups/` on submission.
+
+**Private** adds the `private-` directory prefix. Select a logo from `public/assets/icons/` or leave it automatic. For attachments, choose a URL or select a file (96 MiB total per save). The editor is available only on the development machine via localhost or a loopback IP, never on GitHub Pages.
+
+Alternatively, launch the interactive CLI:
 
 ```bash
 npm run publication:manage
@@ -88,7 +98,7 @@ npm run publication:manage -- remove paper-id
 
 Follow the prompts to enter the title, authors, venue, TL;DR, and optional resources. The manager also supports co-first authors, shortened author lists, contribution notes, and team credits. Backups are created in `publication-backups/` before editing or removing a paper.
 
-Choose `conference`, `journal`, `technical-report`, or `preprint` to select a section. Sections appear in that order. Within each section, papers are sorted by the owner's author position first, then by year (newest first).
+Choose `conference`, `journal`, `technical-report`, or `preprint` to select a section. Sections appear in that order. Within each section, papers are sorted by the owner's author position first, then by year (newest first), then by venue: NeurIPS → ICML → ICLR → AAAI → IJCAI, followed by unlisted venues.
 
 ### Adding a paper directory
 

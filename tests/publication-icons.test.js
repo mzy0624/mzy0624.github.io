@@ -6,6 +6,19 @@ import profile from '../content/profile.json' with { type: 'json' };
 
 const icons = profile.publicationIcons;
 
+test('a paper-specific logo takes priority over automatic venue matching', () => {
+  assert.equal(getPublicationIcon({ logo: 'custom.svg', venueShort: 'ICML 2026' }, icons), 'assets/icons/custom.svg');
+  assert.equal(getPublicationIcon({ logo: 'custom.svg', venueShort: 'Unknown' }), 'assets/icons/custom.svg');
+  assert.equal(getPublicationIcon({ logo: ' custom.svg ' }, icons), 'assets/icons/custom.svg');
+});
+
+test('omitted, null, and empty logos preserve automatic matching', () => {
+  for (const logo of [undefined, null, '', '  ']) {
+    assert.equal(getPublicationIcon({ logo, venueShort: 'ICML 2026' }, icons), icons.ICML);
+    assert.equal(getPublicationIcon({ logo, venueShort: 'Unknown' }, icons), null);
+  }
+});
+
 test('publication icons match venues independently of publication category or review status', () => {
   for (const [paper, expected] of [
     [{ type: 'conference', venueShort: 'ICML 2026' }, icons.ICML],

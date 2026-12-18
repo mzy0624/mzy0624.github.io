@@ -1,0 +1,304 @@
+.pub-admin {
+  flex: none;
+  margin-left: 8px;
+  padding: 7px 14px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--panel);
+  color: var(--ink-soft);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.pub-admin:hover {
+  color: var(--accent-dark);
+  border-color: var(--accent);
+}
+
+.pub-admin[aria-pressed="true"] {
+  color: white;
+  border-color: var(--accent-dark);
+  background: var(--accent-dark);
+}
+
+.pub-admin:disabled {
+  cursor: progress;
+}
+
+@media (max-width: 480px) {
+  .pub-admin {
+    padding-inline: 9px;
+    font-size: 12px;
+  }
+}
+
+.pub-editor [hidden] {
+  display: none;
+}
+
+.pub-toolbar,
+.pub-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.pub-toolbar {
+  margin-bottom: 20px;
+  font-size: 13px;
+  color: var(--ink-soft);
+}
+
+.pub-local::before {
+  content: '';
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-right: 7px;
+  border-radius: 50%;
+  vertical-align: 2px;
+  background: var(--accent);
+}
+
+.pub-status {
+  color: var(--accent-dark);
+}
+
+.pub-pending {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  color: var(--accent-dark);
+  background: #f1f8fd;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.pub-pending > span:first-child {
+  flex: 1 1 150px;
+}
+
+.pub-deletion {
+  margin-bottom: 16px;
+  scroll-margin-top: 96px;
+}
+
+.pub-deletion .pub-pending {
+  color: #a2362c;
+  background: #fff3f1;
+}
+
+.pub-submit-error {
+  width: 100%;
+  color: #a2362c;
+}
+
+.pub-toolbar .pub-btn,
+.paper-actions .pub-edit {
+  margin-left: auto;
+  color: var(--accent-dark);
+}
+
+.pub-private {
+  display: inline-flex;
+  align-items: center;
+  color: var(--ink-soft);
+  font-size: 12px;
+}
+
+.publication-list,
+.publication-entry,
+.service-list,
+.internship-list,
+.pub-editor {
+  scroll-margin-top: 96px;
+}
+
+:is(.service-list, .internship-list) > .pub-pending {
+  margin: 0 0 16px;
+}
+
+.pub-editor {
+  min-width: 0;
+  margin-block: 4px 22px;
+  padding: clamp(14px, 3vw, 24px);
+  border: 1px solid rgba(var(--accent-rgb), .32);
+  border-radius: 16px;
+  background: var(--panel);
+  color: var(--ink);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.pub-editor > h2 {
+  margin: 0 0 16px;
+  font-size: 18px;
+  letter-spacing: -.02em;
+}
+
+.pub-section {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.pub-section + .pub-section {
+  margin-top: 22px;
+  padding-top: 18px;
+  border-top: 1px solid var(--border);
+}
+
+.pub-grid {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 12px;
+}
+
+.pub-grid > .pub-field {
+  flex: 0 1 12rem;
+}
+
+.pub-grid > .pub-field:has(input[inputmode="numeric"]) {
+  flex-basis: 6rem;
+}
+
+.pub-section-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 650;
+}
+
+.pub-field,
+.pub-visibility {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+  font-size: 13px;
+  font-weight: 580;
+  align-content: start;
+}
+
+.pub-visibility {
+  align-self: end;
+  overflow-wrap: anywhere;
+}
+
+.pub-visibility input {
+  accent-color: var(--accent);
+  vertical-align: middle;
+}
+
+.pub-hint {
+  color: var(--ink-soft);
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.pub-logo {
+  display: flex;
+  flex: 0 1 16rem;
+  min-width: 0;
+  align-items: end;
+  gap: 10px;
+}
+
+.pub-logo label {
+  flex: 1;
+}
+
+.pub-logo img {
+  object-fit: contain;
+  margin-bottom: 5px;
+}
+
+.pub-editor :is(input:not([type=checkbox], [type=file]), select, textarea),
+.pub-btn {
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  padding: 8px 10px;
+  min-height: 37px;
+  font: 400 14px/1.4 var(--sans);
+  background: var(--panel);
+  color: var(--ink);
+}
+
+.pub-editor :is(input:not([type=checkbox], [type=file]), select, textarea) {
+  min-width: 0;
+  width: 100%;
+  resize: vertical;
+  scroll-margin-block: 100px;
+}
+
+@media (forced-colors: none) {
+  .pub-editor .pub-field select {
+    appearance: none;
+    padding-right: 34px;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 16 16'%3E%3Cpath d='m3.5 6 4.5 4.5L12.5 6' fill='none' stroke='%23565852' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+    background-position: right 12px center;
+    background-repeat: no-repeat;
+    text-overflow: ellipsis;
+    cursor: pointer;
+  }
+}
+
+.pub-editor :is(input, select, textarea):focus {
+  outline: 2px solid rgba(var(--accent-rgb), .15);
+  outline-offset: 1px;
+  border-color: var(--accent);
+}
+
+.pub-btn {
+  font-weight: 550;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.pub-btn:hover:not(:disabled) {
+  background: #f1f8fd;
+  border-color: var(--accent);
+}
+
+.pub-footer {
+  position: sticky;
+  z-index: 2;
+  bottom: 0;
+  margin: 18px 0 -10px;
+  padding: 12px 0;
+  background: var(--panel);
+  border-top: 1px solid var(--border);
+}
+
+.pub-actions {
+  justify-content: flex-end;
+}
+
+.pub-actions > :first-child:nth-last-child(3) {
+  margin-right: auto;
+}
+
+.pub-form-message:not(:empty) {
+  margin-bottom: 8px;
+  color: #a2362c;
+}
+
+.pub-btn.pub-danger {
+  color: #a2362c;
+}
+
+.pub-primary {
+  background: var(--accent-dark);
+  color: white;
+  border-color: transparent;
+  padding-inline: 20px;
+}
+
+.pub-primary:hover:not(:disabled) {
+  background: #1e598d;
+}

@@ -1,6 +1,7 @@
-import { asset, element } from '../api/dom.js';
+import { element } from '../api/dom.js';
 import { selectHeroGreeting } from '../data/hero-greetings.js';
 import { site } from '../data/site.js';
+import { createProfileAvatar } from './profile-avatar.js';
 import { createProfileMenus } from './profile-menus.js';
 
 export function createHeader(profile) {
@@ -11,13 +12,14 @@ export function createHeader(profile) {
       'div',
       { className: 'header-identity' },
       element(
-        'a',
-        { className: 'brand', attributes: { href: './', 'aria-label': `${site.owner.name} home` } },
-        element('img', {
-          className: 'brand-avatar',
-          attributes: { src: asset(site.assets.avatar), alt: '' },
+        'div',
+        { className: 'brand' },
+        createProfileAvatar('brand-avatar'),
+        element('a', {
+          className: 'brand-title',
+          text: site.owner.name,
+          attributes: { href: './', 'aria-label': `${site.owner.name} home` },
         }),
-        element('span', { className: 'brand-title', text: site.owner.name }),
       ),
       createProfileMenus(profile, 'header'),
     ),

@@ -18,6 +18,12 @@
     "cookieMaxAgeDays": 30
   },
   "identityAffiliationLogos": true,
+  "mapMyVisitors": {
+    "enabled": true,
+    "hosts": ["mzy0624.github.io", "www.lamda.nju.edu.cn"],
+    "siteId": "1ca3e",
+    "widgetKey": "REXGqgIlu9mozCV5PkBfeUZbB7oMr_mOVG7_SWTeQIQ"
+  },
   "assets": {
     "avatar": "assets/avatar.png",
     "profileLink": "assets/icons/link.svg",

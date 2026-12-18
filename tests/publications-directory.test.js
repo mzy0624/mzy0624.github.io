@@ -1,11 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { mkdtemp, mkdir, readFile, readdir, realpath, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, mkdir, readFile, readdir, realpath, rename, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { build, createServer } from 'vite';
-import { scanPublications, syncPublications } from '../scripts/lib/publications.mjs';
+import { scanPublications, syncPublications, validatePublication } from '../scripts/lib/publications.mjs';
 import { publicationsPlugin } from '../scripts/lib/publications-vite.mjs';
 
 const manifest = (title) => ({
@@ -35,6 +35,30 @@ test('directory discovery includes local drafts and infers ids without a central
   assert.equal(catalog.publications[0].resources.pdf, 'assets/publications/private-draft/paper.pdf');
   assert.equal(catalog.publications[0].resources.code, null);
   assert.equal(catalog.publications[1].resources.poster, 'assets/publications/public-paper/poster.png');
+});
+
+test('paper-specific logos survive catalog generation and must exist in public/', async (t) => {
+  const root = await fixture(t);
+  const logo = 'custom.svg';
+  const target = path.join(root, 'publications/public-paper/publication.json');
+  await writeFile(target, JSON.stringify({ ...manifest('Custom logo paper'), logo }));
+  await assert.rejects(scanPublications(root), /logo not found in public/);
+  await mkdir(path.join(root, 'public/assets/icons'), { recursive: true });
+  await writeFile(path.join(root, 'public/assets/icons', logo), '<svg xmlns="http://www.w3.org/2000/svg"/>');
+  const catalog = await syncPublications(root);
+  assert.equal(catalog.publications.find(({ id }) => id === 'public-paper').logo, logo);
+  const generated = JSON.parse(await readFile(path.join(root, 'src/data/publications.generated.json'), 'utf8'));
+  assert.equal(generated.find(({ id }) => id === 'public-paper').logo, logo);
+});
+
+test('logo validation accepts optional public assets and rejects unsafe or invalid paths', () => {
+  const record = { ...manifest('Example'), id: 'example' };
+  for (const logo of [undefined, null, '', '  ', 'custom.svg']) {
+    assert.doesNotThrow(() => validatePublication({ ...record, logo }));
+  }
+  for (const logo of [false, 42, {}, '.', '..', '../secret.svg', '/assets/icon.svg', 'assets/icons/custom.svg', 'https://example.com/icon.svg', 'assets/../secret.svg', 'assets/icons\\logo.svg']) {
+    assert.throws(() => validatePublication({ ...record, logo }), /logo must be a filename/);
+  }
 });
 
 test('production excludes ignored metadata and attachments before reading them', async (t) => {
@@ -91,14 +115,19 @@ test('a production build excludes private metadata, bytes, and source maps despi
   assert.equal(await readFile(path.join(root, 'src/data/publications.generated.json'), 'utf8'), cached);
 });
 
-test('development serves draft attachments and refreshes the catalog when a folder is added', { timeout: 15000 }, async (t) => {
-  const root = await fixture(t);
+async function developmentServer(t, root) {
   const server = await createServer({
     root, configFile: false, publicDir: false, plugins: [publicationsPlugin(root)], logLevel: 'silent',
     server: { host: '127.0.0.1', port: 0 },
   });
   t.after(() => server.close());
   await server.listen();
+  return server;
+}
+
+test('development serves draft attachments and refreshes the catalog when a folder is added', { timeout: 15000 }, async (t) => {
+  const root = await fixture(t);
+  const server = await developmentServer(t, root);
   const base = `http://127.0.0.1:${server.httpServer.address().port}`;
   const pdf = await fetch(`${base}/assets/publications/private-draft/paper.pdf`);
   assert.equal(pdf.status, 200);
@@ -123,4 +152,35 @@ test('development serves draft attachments and refreshes the catalog when a fold
   });
   const after = await server.transformRequest('/src/data/publications.generated.json');
   assert.match(after.code, /Automatically Discovered Paper/);
+});
+
+test('swapping publications with pub.bak refreshes the page catalog and keeps file updates live', { timeout: 15000 }, async (t) => {
+  const root = await fixture(t, { git: false });
+  const active = path.join(root, 'publications');
+  const backup = path.join(root, 'pub.bak');
+  const staging = path.join(root, 'swap');
+  const paper = 'replacement/publication.json';
+  await mkdir(path.join(backup, 'replacement'), { recursive: true });
+  await writeFile(path.join(backup, paper), JSON.stringify(manifest('Replacement paper')));
+
+  const server = await developmentServer(t, root);
+  const catalog = async () => (await server.transformRequest('/src/data/publications.generated.json')).code;
+  assert.match(await catalog(), /Public Example Report/);
+  let changed = Promise.withResolvers();
+  t.mock.method(server.ws, 'send', (message) => {
+    if (message.type === 'custom' && message.event === 'publications:changed') changed.resolve();
+  });
+
+  await rename(active, staging);
+  await rename(backup, active);
+  await rename(staging, backup);
+  await changed.promise;
+  const swapped = await catalog();
+  assert.match(swapped, /Replacement paper/);
+  assert.doesNotMatch(swapped, /Public Example Report/);
+
+  changed = Promise.withResolvers();
+  await writeFile(path.join(active, paper), JSON.stringify(manifest('Edited after swap')));
+  await changed.promise;
+  assert.match(await catalog(), /Edited after swap/);
 });

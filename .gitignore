@@ -24,8 +24,10 @@ src/data/publications.generated.json
 .cache/
 .vite/
 
-# Local publication-manager backups
+# Local editor backups
 publication-backups/
+/profile-backups/
+/content/.profile-*.tmp
 *.bak
 
 # Logs

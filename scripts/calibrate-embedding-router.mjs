@@ -3,14 +3,11 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { scorePrototypeLabels } from '../src/models/embedding-similarity.js';
 import { MODEL_ID, embedTexts } from './lib/local-embedding-runtime.mjs';
+import { readJsonLines } from './lib/routing-data.mjs';
 
 const projectRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const evaluationDirectory = resolve(projectRoot, 'training/routing-evaluation');
 const publicDataDirectory = resolve(projectRoot, 'public/data');
-
-function readJsonLines(contents) {
-  return contents.trim().split('\n').filter(Boolean).map((line) => JSON.parse(line));
-}
 
 async function loadPrototypeStore() {
   const [manifestContents, binary] = await Promise.all([
@@ -74,46 +71,36 @@ function evaluate(scoredRecords, threshold, knownLabels) {
   };
 }
 
-async function scoreRecords(records, scoring, store) {
+async function embedRecords(records) {
   const vectors = await embedTexts(records.map(({ text }) => text), { projectRoot });
-  return records.map((record, index) => ({
+  return records.map((record, index) => ({ record, vector: vectors[index] }));
+}
+
+function scoreRecords(embeddedRecords, scoring, store) {
+  return embeddedRecords.map(({ record, vector }) => ({
     record,
-    best: scorePrototypeLabels(
-      vectors[index],
-      store.embeddings,
-      store.manifest.labels,
-      scoring,
-    )[0],
+    best: scorePrototypeLabels(vector, store.embeddings, store.manifest.labels, scoring)[0],
   }));
 }
 
+function compareMetrics(left, right) {
+  return right.macroF1 - left.macroF1
+    || right.accuracy - left.accuracy
+    || right.unknown.f1 - left.unknown.f1;
+}
+
 function chooseThreshold(scoredRecords, knownLabels, minimumUnknownRecall = 0.75) {
-  const eligible = [];
+  let bestEligible = null;
+  let bestOverall = null;
   for (let step = 0; step <= 1000; step += 1) {
     const metrics = evaluate(scoredRecords, step / 1000, knownLabels);
-    if (metrics.unknown.recall >= minimumUnknownRecall) eligible.push(metrics);
-  }
-  const pool = eligible.length > 0
-    ? eligible
-    : Array.from({ length: 1001 }, (_, step) => (
-      evaluate(scoredRecords, step / 1000, knownLabels)
-    ));
-  let best = null;
-  for (const metrics of pool) {
-    if (
-      !best
-      || metrics.macroF1 > best.macroF1
-      || (metrics.macroF1 === best.macroF1 && metrics.accuracy > best.accuracy)
-      || (
-        metrics.macroF1 === best.macroF1
-        && metrics.accuracy === best.accuracy
-        && metrics.unknown.f1 > best.unknown.f1
-      )
-    ) {
-      best = metrics;
+    if (!bestOverall || compareMetrics(metrics, bestOverall) < 0) bestOverall = metrics;
+    if (metrics.unknown.recall >= minimumUnknownRecall
+      && (!bestEligible || compareMetrics(metrics, bestEligible) < 0)) {
+      bestEligible = metrics;
     }
   }
-  return best;
+  return bestEligible ?? bestOverall;
 }
 
 const [calibrationContents, testContents, store] = await Promise.all([
@@ -121,8 +108,7 @@ const [calibrationContents, testContents, store] = await Promise.all([
   readFile(resolve(evaluationDirectory, 'test.jsonl'), 'utf8'),
   loadPrototypeStore(),
 ]);
-const calibrationRecords = readJsonLines(calibrationContents);
-const testRecords = readJsonLines(testContents);
+const calibrationRecords = await embedRecords(readJsonLines(calibrationContents));
 const knownLabels = store.manifest.labels.map(({ labelId }) => labelId);
 const scoringCandidates = [
   { aggregation: 'max', topK: 1 },
@@ -130,20 +116,14 @@ const scoringCandidates = [
   { aggregation: 'top_k_mean', topK: 3 },
   { aggregation: 'top_k_mean', topK: 5 },
 ];
-const candidates = [];
-
-for (const scoring of scoringCandidates) {
-  const scoredRecords = await scoreRecords(calibrationRecords, scoring, store);
-  candidates.push({ scoring, metrics: chooseThreshold(scoredRecords, knownLabels) });
-}
-
-candidates.sort((left, right) => (
-  right.metrics.macroF1 - left.metrics.macroF1
-  || right.metrics.accuracy - left.metrics.accuracy
-  || right.metrics.unknown.f1 - left.metrics.unknown.f1
-));
+const candidates = scoringCandidates.map((scoring) => {
+  const scoredRecords = scoreRecords(calibrationRecords, scoring, store);
+  return { scoring, metrics: chooseThreshold(scoredRecords, knownLabels) };
+});
+candidates.sort((left, right) => compareMetrics(left.metrics, right.metrics));
 const selected = candidates[0];
-const scoredTestRecords = await scoreRecords(testRecords, selected.scoring, store);
+const testRecords = await embedRecords(readJsonLines(testContents));
+const scoredTestRecords = scoreRecords(testRecords, selected.scoring, store);
 const testMetrics = evaluate(scoredTestRecords, selected.metrics.threshold, knownLabels);
 const runtimeConfig = {
   schemaVersion: 1,

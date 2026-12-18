@@ -67,6 +67,9 @@
   "publicationIcons": {
     "ICML": "assets/icons/icml.svg",
     "ICLR": "assets/icons/iclr.svg",
+    "NeurIPS": "assets/icons/neurips.svg",
+    "AAAI": "assets/icons/aaai.svg",
+    "IJCAI": "assets/icons/ijcai.svg",
     "arXiv": "assets/icons/arxiv.svg"
   },
   "socialProfiles": [

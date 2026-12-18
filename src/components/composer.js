@@ -99,7 +99,6 @@ export function createComposer({ onSubmit }) {
       && input.scrollHeight > lineHeight * 1.5;
 
     form.classList.toggle('is-multiline', isMultiline);
-    input.style.height = 'auto';
     input.style.height = `${Math.min(input.scrollHeight, 128)}px`;
     send.disabled = !input.value.trim();
   };
@@ -139,7 +138,6 @@ export function createComposer({ onSubmit }) {
 
   return {
     node: form,
-    input,
     get thinkingEnabled() {
       return thinkingEnabled;
     },

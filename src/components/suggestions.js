@@ -42,7 +42,7 @@ export function createSuggestions({ initialTopics, onAsk, onReplace, onShuffle }
 
   const node = element(
     'section',
-    { className: 'suggestion-area', attributes: { 'aria-label': 'Suggested questions' } },
+    { attributes: { 'aria-label': 'Suggested questions' } },
     element(
       'div',
       { className: 'suggestion-heading' },

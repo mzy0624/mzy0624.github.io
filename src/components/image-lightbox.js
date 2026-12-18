@@ -56,5 +56,5 @@ export function createImageLightbox() {
   });
   document.body.append(overlay);
 
-  return { open, close };
+  return { open };
 }

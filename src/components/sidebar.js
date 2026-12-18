@@ -1,4 +1,5 @@
 import { asset, clear, element } from '../api/dom.js';
+import { createProfileAvatar } from './profile-avatar.js';
 import { createProfileMenus } from './profile-menus.js';
 import { site } from '../data/site.js';
 
@@ -132,10 +133,7 @@ export function createSidebar({
       element(
         'div',
         { className: 'sidebar-profile' },
-        element('img', {
-          className: 'sidebar-profile-avatar',
-          attributes: { src: asset(site.assets.avatar), alt: '' },
-        }),
+        createProfileAvatar('sidebar-profile-avatar'),
         element('span', { className: 'sidebar-profile-name', text: profile.name }),
         createProfileMenus(profile, 'sidebar'),
       ),
@@ -217,7 +215,7 @@ export function createSidebar({
       expanded = nextExpanded;
       node.classList.toggle('is-collapsed', !expanded);
       open.setAttribute('aria-expanded', String(expanded));
-      onExpandedChange(expanded);
+      onExpandedChange(expanded, Boolean(mobileQuery?.matches));
     };
     const prefersReducedMotion = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     const canUseSharedTransition = initialized
@@ -292,7 +290,6 @@ export function createSidebar({
 
   return {
     node,
-    collapse: () => setExpanded(false),
     renderHistory,
     setBusy(nextBusy) {
       busy = nextBusy;

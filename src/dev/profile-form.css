@@ -1,0 +1,41 @@
+.profile-form .pub-section > .pub-btn {
+  justify-self: start;
+  color: var(--accent-dark);
+}
+
+.profile-rows:empty {
+  display: none;
+}
+
+.profile-row + .profile-row {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+}
+
+.profile-row.pub-grid > :is(.pub-field, .pub-logo) {
+  flex: 1 1 16rem;
+}
+
+.profile-row.pub-grid > .pub-field:has(textarea) {
+  flex-basis: 100%;
+}
+
+.profile-form [data-group="academic"] .profile-row > .pub-field {
+  flex-basis: 8rem;
+}
+
+.profile-form[data-section="services"] .profile-row > .pub-logo {
+  flex-basis: 11rem;
+}
+
+.profile-controls {
+  display: flex;
+  gap: 6px;
+  margin-left: auto;
+}
+
+.profile-controls .pub-btn:disabled {
+  opacity: .4;
+  cursor: default;
+}

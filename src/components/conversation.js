@@ -3,45 +3,45 @@ import { preloadImage } from '../api/image-preloader.js';
 import { createTokenPacer, getTypingDelay } from '../api/typing-speed.js';
 import { renderAnswerBlocks } from './answers.js';
 import { createFollowUpSuggestions } from './follow-up-suggestions.js';
-import { createImageLightbox } from './image-lightbox.js';
 import { createRoutingExplanationTrigger } from './routing-explanation.js';
 import { site } from '../data/site.js';
 
 const TEXT_NODE = 3;
-const ELEMENT_NODE = 1;
 const wait = (duration) => new Promise((resolve) => globalThis.setTimeout(resolve, duration));
+
+function appendCharacter(parent, character) {
+  const last = parent.lastChild;
+  if (last?.nodeType === TEXT_NODE) last.appendData(character);
+  else parent.append(character);
+}
 
 function prepareBlockStream(root) {
   const operations = [];
+  let characterCount = 0;
 
   const extractChildren = (parent) => {
     const children = [...parent.childNodes];
     parent.replaceChildren();
 
-    children.forEach((child) => {
-      if (child.nodeType === TEXT_NODE) {
-        const text = child.data;
-        child.data = '';
-        operations.push({ type: 'node', parent, node: child });
-        for (const character of text) {
-          operations.push({ type: 'token', node: child, value: character });
-        }
-        return;
+    for (const node of children) {
+      if (node.nodeType === TEXT_NODE) {
+        const text = node.data;
+        characterCount += [...text].length;
+        node.data = '';
+        operations.push({ parent, node, text });
+      } else {
+        operations.push({ parent, node });
+        if (!node.hasAttribute?.('data-stream-atomic')) extractChildren(node);
       }
-
-      operations.push({ type: 'node', parent, node: child });
-      if (child.nodeType === ELEMENT_NODE && child.hasAttribute('data-stream-atomic')) return;
-      extractChildren(child);
-    });
+    }
   };
 
   extractChildren(root);
-  return operations;
+  return { operations, characterCount };
 }
 
 async function appendStreamedBlock(content, block, tokenDelay, tokenBatchSize) {
-  const operations = prepareBlockStream(block);
-  const characterCount = operations.filter(({ type }) => type === 'token').length;
+  const { operations, characterCount } = prepareBlockStream(block);
   const delay = getTypingDelay(characterCount, tokenDelay);
   block.classList.add('is-visible', 'is-streaming');
   block.setAttribute('aria-busy', 'true');
@@ -49,13 +49,13 @@ async function appendStreamedBlock(content, block, tokenDelay, tokenBatchSize) {
   content.append(block);
 
   const shouldPause = createTokenPacer(tokenBatchSize);
-  for (const operation of operations) {
-    if (operation.type === 'node') {
-      operation.parent.append(operation.node);
-      continue;
+  for (const { parent, node, text } of operations) {
+    parent.append(node);
+    if (!text) continue;
+    for (const character of text) {
+      node.appendData(character);
+      if (delay > 0 && shouldPause()) await wait(delay);
     }
-    operation.node.appendData(operation.value);
-    if (delay > 0 && shouldPause()) await wait(delay);
   }
 
   block.classList.remove('is-streaming');
@@ -63,7 +63,7 @@ async function appendStreamedBlock(content, block, tokenDelay, tokenBatchSize) {
   block.removeAttribute('inert');
 }
 
-export function createConversation(profile, imageLightbox = createImageLightbox()) {
+export function createConversation(profile, imageLightbox) {
   const node = element('section', {
     className: 'conversation',
     attributes: { 'aria-label': 'Conversation' },
@@ -80,7 +80,7 @@ export function createConversation(profile, imageLightbox = createImageLightbox(
   }
 
   function addAgentMessage() {
-    const content = element('div', { className: 'response-content' });
+    const content = element('div');
     const article = element(
       'article',
       { className: 'message agent-message' },
@@ -99,16 +99,20 @@ export function createConversation(profile, imageLightbox = createImageLightbox(
     node.append(article);
 
     let paragraph = null;
-    let activeLink = null;
-    let activeStrong = null;
     let loader = null;
     let thinkingProcess = null;
-    let thinkingLabel = null;
     let imageProcess = null;
     let imagePreload = null;
     let emphasisList = null;
-    let emphasisListItem = null;
     let emphasisListStrong = null;
+
+    function answerParagraph() {
+      if (!paragraph) {
+        paragraph = element('p', { className: 'answer-text' });
+        content.append(paragraph);
+      }
+      return paragraph;
+    }
 
     return {
       showLoader() {
@@ -132,28 +136,22 @@ export function createConversation(profile, imageLightbox = createImageLightbox(
         loader = null;
       },
       showThinking(message = 'Thinking') {
-        thinkingLabel = element('span', { className: 'thinking-process-text', text: message });
-        thinkingProcess = element(
-          'div',
-          { className: 'thinking-process', attributes: { role: 'status' } },
-          thinkingLabel,
-        );
-        content.append(thinkingProcess);
-      },
-      updateThinking(message) {
-        if (!thinkingProcess || !thinkingLabel) {
-          this.showThinking(message);
-          return;
+        if (!thinkingProcess) {
+          thinkingProcess = element('div', {
+            className: 'thinking-process',
+            attributes: { role: 'status' },
+          });
+          content.append(thinkingProcess);
         }
-        const nextLabel = element('span', { className: 'thinking-process-text', text: message });
-        thinkingLabel.replaceWith(nextLabel);
-        thinkingLabel = nextLabel;
+        // A fresh label restarts the shimmer on each stage.
+        thinkingProcess.replaceChildren(element('span', {
+          className: 'thinking-process-text', text: message,
+        }));
       },
       hideThinking() {
         if (!thinkingProcess) return;
         thinkingProcess.remove();
         thinkingProcess = null;
-        thinkingLabel = null;
       },
       finishThinking(durationSeconds, detail) {
         this.hideThinking();
@@ -204,34 +202,22 @@ export function createConversation(profile, imageLightbox = createImageLightbox(
         content.append(element('p', { className: 'answer-error', text: message }));
       },
       appendToken(character, link = null, strong = false) {
-        if (!paragraph) {
-          paragraph = element('p', { className: 'answer-text' });
-          content.append(paragraph);
-        }
+        const text = answerParagraph();
+        const last = text.lastChild;
         if (link) {
-          activeStrong = null;
-          if (!activeLink || activeLink.dataset.answerHref !== link.href) {
-            activeLink = element('a', {
+          if (last?.localName !== 'a' || last.getAttribute('href') !== link.href) {
+            text.append(element('a', {
               className: 'inline-answer-link',
               attributes: { href: link.href, target: '_blank', rel: 'noreferrer' },
-              dataset: { answerHref: link.href },
-            });
-            paragraph.append(activeLink);
+            }));
           }
-          activeLink.append(document.createTextNode(character));
+        } else if (strong) {
+          if (last?.localName !== 'strong') text.append(element('strong'));
+        } else {
+          appendCharacter(text, character);
           return;
         }
-        activeLink = null;
-        if (strong) {
-          if (!activeStrong) {
-            activeStrong = element('strong', { className: 'answer-emphasis' });
-            paragraph.append(activeStrong);
-          }
-          activeStrong.append(document.createTextNode(character));
-          return;
-        }
-        activeStrong = null;
-        paragraph.append(document.createTextNode(character));
+        appendCharacter(text.lastChild, character);
       },
       async appendBlocks(blocks, tokenDelay = 8, tokenBatchSize = 1) {
         const prefersReducedMotion = globalThis.matchMedia?.(
@@ -244,27 +230,24 @@ export function createConversation(profile, imageLightbox = createImageLightbox(
       },
       startEmphasisList() {
         emphasisList = element('ul', {
-          className: 'response-detail response-list research-interest-list is-visible',
+          className: 'response-detail response-list is-visible',
         });
         content.append(emphasisList);
       },
       startEmphasisListItem() {
         if (!emphasisList) return;
         emphasisListStrong = element('strong');
-        emphasisListItem = element('li', {}, emphasisListStrong);
-        emphasisList.append(emphasisListItem);
+        emphasisList.append(element('li', {}, emphasisListStrong));
       },
       appendEmphasisListToken(character) {
         if (!emphasisListStrong) return;
-        emphasisListStrong.append(document.createTextNode(character));
+        appendCharacter(emphasisListStrong, character);
       },
       endEmphasisListItem() {
-        emphasisListItem = null;
         emphasisListStrong = null;
       },
       endEmphasisList() {
         emphasisList = null;
-        emphasisListItem = null;
         emphasisListStrong = null;
       },
       appendFollowUps(topics, onAsk) {
@@ -272,11 +255,7 @@ export function createConversation(profile, imageLightbox = createImageLightbox(
         if (followUps) content.append(followUps);
       },
       appendUnknownExplanation() {
-        if (!paragraph) {
-          paragraph = element('p', { className: 'answer-text' });
-          content.append(paragraph);
-        }
-        paragraph.prepend(createRoutingExplanationTrigger());
+        answerParagraph().prepend(createRoutingExplanationTrigger());
       },
       showImageProcess(message, image) {
         if (image) {
@@ -349,12 +328,5 @@ export function createConversation(profile, imageLightbox = createImageLightbox(
     };
   }
 
-  return {
-    node,
-    addUserMessage,
-    addAgentMessage,
-    clear() {
-      node.replaceChildren();
-    },
-  };
+  return { node, addUserMessage, addAgentMessage };
 }

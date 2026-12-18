@@ -3,6 +3,7 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { labels } from '../src/data/intents.js';
 import questionContent from '../content/questions.json' with { type: 'json' };
+import { lowerFirst, normalizeText } from './lib/routing-data.mjs';
 
 const projectRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const outputDirectory = resolve(projectRoot, 'training/routing-dataset');
@@ -42,22 +43,8 @@ function unique(items) {
   return [...new Set(items)];
 }
 
-function normalizeText(text) {
-  return text
-    .normalize('NFKC')
-    .toLocaleLowerCase('en-US')
-    .replace(/[^\p{L}\p{N}]+/gu, ' ')
-    .trim()
-    .replace(/\s+/g, ' ');
-}
-
 function stripTerminalPunctuation(text) {
   return text.trim().replace(/[.!?。！？]+$/u, '');
-}
-
-function lowerFirst(text) {
-  if (/^I(?:['’\s]|$)/u.test(text)) return text;
-  return text ? `${text[0].toLocaleLowerCase('en-US')}${text.slice(1)}` : text;
 }
 
 function hash(text) {
@@ -549,33 +536,12 @@ function buildKnownRecords() {
   return records;
 }
 
-function buildTopicCandidates(category, topics) {
+function buildPatternCandidates(category, items, patterns) {
   const records = [];
-  topics.forEach((topic, itemIndex) => {
+  items.forEach((item, itemIndex) => {
     for (const language of ['en', 'zh']) {
-      for (const pattern of topicPatterns[language]) {
-        const base = pattern(topic[language]);
-        for (const text of expandUnknownPrompt(base, language)) {
-          records.push(rejectRecord({
-            text,
-            language,
-            category,
-            split: unknownSplit(itemIndex),
-            semanticGroup: `oos/${category}/${itemIndex}`,
-          }));
-        }
-      }
-    }
-  });
-  return records;
-}
-
-function buildTaskCandidates(category, tasks) {
-  const records = [];
-  tasks.forEach((task, itemIndex) => {
-    for (const language of ['en', 'zh']) {
-      for (const pattern of taskPatterns[language]) {
-        const base = pattern(task[language]);
+      for (const pattern of patterns[language]) {
+        const base = pattern(item[language]);
         for (const text of expandUnknownPrompt(base, language)) {
           records.push(rejectRecord({
             text,
@@ -827,9 +793,9 @@ async function main() {
   const knownRecords = buildKnownRecords();
   const globallySeen = validateKnownRecords(knownRecords);
   const unknownCandidates = {
-    general_knowledge: buildTopicCandidates('general_knowledge', generalKnowledgeTopics),
+    general_knowledge: buildPatternCandidates('general_knowledge', generalKnowledgeTopics, topicPatterns),
     unsupported_academic: [
-      ...buildTopicCandidates('unsupported_academic', unsupportedAcademicTopics),
+      ...buildPatternCandidates('unsupported_academic', unsupportedAcademicTopics, topicPatterns),
       ...buildFullPromptCandidates('unsupported_academic', nearScopePrompts).map((record) => ({
         ...record,
         semantic_group: record.semantic_group.replace(
@@ -838,9 +804,9 @@ async function main() {
         ),
       })),
     ],
-    unrelated_tasks: buildTaskCandidates('unrelated_tasks', unrelatedTasks),
+    unrelated_tasks: buildPatternCandidates('unrelated_tasks', unrelatedTasks, taskPatterns),
     recommendations_and_current_info: buildRecommendationCandidates(),
-    personal_assistant: buildTaskCandidates('personal_assistant', personalAssistantTasks),
+    personal_assistant: buildPatternCandidates('personal_assistant', personalAssistantTasks, taskPatterns),
     contextless_or_ambiguous: buildFullPromptCandidates(
       'contextless_or_ambiguous',
       contextlessPrompts,

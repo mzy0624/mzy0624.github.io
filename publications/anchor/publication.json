@@ -1,0 +1,18 @@
+{
+  "id": "anchor",
+  "type": "conference",
+  "title": "Anchor Reconstruction for Efficient Model-Task Evaluation: Identifiability and Stability",
+  "year": "2027",
+  "venue": "The 15th International Conference on Learning Representations, San Francisco, USA, 2027.",
+  "venueShort": "ICLR 2027",
+  "summary": "We theoretically characterize the identifiability and stability of anchor reconstruction and analyze error propagation and amplification, yielding an anchor selection method for minimizing reconstruction error.",
+  "authors": [
+    "Zi-Yu Mao",
+    "Zhi-Hao Tan",
+    "Ming Li"
+  ],
+  "firstAuthorCount": 1,
+  "resources": {
+    "official": "https://openreview.net/forum?id=fP0yCyTBGy"
+  }
+}

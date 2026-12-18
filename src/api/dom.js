@@ -18,7 +18,6 @@ export function element(tag, options = {}, ...children) {
     className,
     text,
     attributes = {},
-    dataset = {},
     events = {},
   } = options;
 
@@ -31,7 +30,6 @@ export function element(tag, options = {}, ...children) {
     else node.setAttribute(name, String(value));
   });
 
-  Object.assign(node.dataset, dataset);
   Object.entries(events).forEach(([eventName, handler]) => {
     node.addEventListener(eventName, handler);
   });
@@ -41,12 +39,10 @@ export function element(tag, options = {}, ...children) {
 
 export function clear(node) {
   node.replaceChildren();
-  return node;
 }
 
 export function mount(root, view) {
   root.replaceChildren(view);
-  return view;
 }
 
 export function asset(path) {

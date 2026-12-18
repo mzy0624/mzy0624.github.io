@@ -722,17 +722,12 @@ test('internship loads its structured timeline entry from profile content', () =
   const answer = answerForQuestion('internship').variants[0];
   assert.deepEqual(answer.blocks, [{ type: 'internships' }]);
   assert.deepEqual(profile.internships, profileContent.internships);
-  assert.deepEqual(profile.internships, [
-    {
-      name: 'SinapisAI (南芥智能)',
-      hrefKey: 'sinapisAI',
-      period: 'August 2026 – Present',
-      icon: 'assets/icons/sinapisai.svg',
-      details: [
-        ['I work as an Algorithm Intern on Efficient Model Evaluation, developing methods to quickly and efficiently assess the capabilities of new models.'],
-      ],
-    },
-  ]);
+  for (const { name, hrefKey, period, icon, details } of profile.internships) {
+    assert.ok(name.trim() && period.trim());
+    assert.match(profile.links[hrefKey], /^https?:\/\//i);
+    assert.ok(icon.startsWith('assets/icons/'));
+    assert.ok(Array.isArray(details) && details.every(Array.isArray));
+  }
 });
 
 test('one education label can appear in Try asking and after identity with one counter', () => {
@@ -868,6 +863,12 @@ test('services load academic and teaching metadata from profile content', () => 
   const services = intents.find(({ id }) => id === 'services');
 
   assert.deepEqual(profile.services, profileContent.services);
+  for (const { organization, years, icon } of profile.services.academic) {
+    assert.ok(organization.trim());
+    assert.ok(Array.isArray(years) && years.length > 0);
+    assert.ok(years.every((year) => Number.isInteger(year) && year > 0));
+    assert.ok(icon.startsWith('assets/icons/'));
+  }
   for (const entry of profile.services.teachingAssistants) {
     assert.ok(typeof entry.course === 'string' && entry.course.trim());
     assert.ok(typeof entry.teacher === 'string' && entry.teacher.trim());
